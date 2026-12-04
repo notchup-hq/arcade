@@ -322,12 +322,15 @@ test('every cheer starts and ends at rest, and the pick covers them all', async 
   const { CHEERS, pickCheer, paintCheer } = await import('../games/lob/cheer.js');
   assert.deepEqual(new Set(Array.from({ length: 30 }, (_, i) => pickCheer(() => i / 30))), new Set(CHEERS));
   const calls = [];
-  const ctx = new Proxy({}, { get: (_, name) => (...args) => { if (name === 'fillRect') calls.push(args); }, set: () => true });
+  let strokes = 0;
+  const ctx = new Proxy({}, { get: (_, name) => (...args) => { if (name === 'fillRect') calls.push(args); if (name === 'stroke') strokes++; }, set: () => true });
   for (const kind of CHEERS) {
     for (const t of [0, 1]) {
       calls.length = 0;
+      strokes = 0;
       paintCheer(ctx, '#fff', wide.sides.left, kind, t);
       assert.ok(Math.abs(calls[0][1] - wide.sides.left.roof) < 1e-9, `${kind} at ${t}`);
+      assert.equal(strokes, 0, `${kind} has no arms at rest (t ${t})`);
     }
   }
 });
