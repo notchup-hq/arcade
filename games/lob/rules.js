@@ -27,7 +27,6 @@ const SPEED_PER_POWER = 0.9;           // units per s for each point of power
 const WIND_PUSH = 0.8;                 // sideways units per s² for each point of wind, on the wide stage
 const STEP = 1 / 120;                  // physics step, s; the path keeps every second one (1/60 s)
 const MAX_STEPS = 1200;                // a throw not landed by then (10 s) is lost
-const GUIDE_SECONDS = 0.5;             // the dotted guide shows only the start
 
 const other = (side) => (side === 'left' ? 'right' : 'left');
 const windPush = (stage) => WIND_PUSH * stage.w / 160;   // a narrower stage is pushed less
@@ -119,7 +118,7 @@ function collide(stage, side, x, y) {
 
 /**
  * Throw a bulb from `side`'s roof. `angle` is degrees above flat, toward the other roof; `power` 10 to 100;
- * `wind` an integer, positive blowing to the right. Returns the path (a point every 1/60 s), whether it
+ * `wind` an integer, positive blowing to the right, or a function of the seconds since the throw that gives it. Returns the path (a point every 1/60 s), whether it
  * hit the other billboard, where it landed and what it landed on ('board', 'roof', 'own', 'chimney', 'street', 'away').
  * With `seconds` it stops early, for the guide.
  */
@@ -127,7 +126,8 @@ export function fly(stage, side, angle, power, wind, seconds = Infinity) {
   const s = stage.sides[side];
   const rad = (angle * Math.PI) / 180;
   const speed = power * SPEED_PER_POWER;
-  const ax = wind * windPush(stage);
+  const gust = typeof wind === 'function' ? wind : () => wind;
+  const push = windPush(stage);
   let { x, y } = s.stand;
   let vx = Math.cos(rad) * speed * s.dir;
   let vy = Math.sin(rad) * speed;
@@ -135,7 +135,7 @@ export function fly(stage, side, angle, power, wind, seconds = Infinity) {
   let where = 'away';
   const steps = Math.min(MAX_STEPS, Math.floor(seconds / STEP));
   for (let i = 1; i <= steps; i++) {
-    vx += ax * STEP;
+    vx += gust(i * STEP) * push * STEP;
     vy -= GRAVITY * STEP;
     x += vx * STEP;
     y += vy * STEP;
@@ -147,9 +147,6 @@ export function fly(stage, side, angle, power, wind, seconds = Infinity) {
   const landing = path[path.length - 1];
   return { path, where, hit: where === 'board', landing: { x: landing[0], y: landing[1] } };
 }
-
-/** The start of the arc, for the dotted guide. */
-export const guide = (stage, side, angle, power, wind) => fly(stage, side, angle, power, wind, GUIDE_SECONDS).path;
 
 // ---------- A match ----------
 
@@ -198,25 +195,6 @@ export function shown(match, flight, landed) {
   const hits = { ...match.hits };
   if (flight.hit && !landed) hits[flight.side === 'left' ? 'right' : 'left'] -= 1;
   return { hits, wind: flight.wind };
-}
-
-// ---------- A solo run ----------
-
-export const newRun = () => ({ level: 0, beaten: 0, score: 0, over: false });
-
-/** What a won match is worth: 100, and 10 more for every throw under ten. */
-export const matchPoints = (throws) => 100 + Math.max(0, 10 - throws) * 10;
-
-/** Record a won match and move on to the next rival. */
-export function winMatch(run, throws) {
-  run.beaten += 1;
-  run.score += matchPoints(throws);
-  run.level += 1;
-}
-
-/** A lost match ends the run. */
-export function loseRun(run) {
-  run.over = true;
 }
 
 // ---------- The computer: aims like a person ----------
@@ -269,11 +247,9 @@ const gauss = (rand) => Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math
 export const newMemory = () => ({ last: null, throws: 0 });
 
 /**
- * The computer's next throw as { angle, power }. The first guess is rough and half notices the wind. After a
- * miss it scales its power by how far off the bulb landed and adds what it thinks the change in wind is worth
- * (so it overcorrects when the wind changes a lot); after hitting the chimney it raises its angle until its
- * worked-out throw clears it. Better rivals (higher `skill`) read the wind better and are steadier, and every
- * rival gets better with each throw.
+ * The computer's next throw as { angle, power }: a rough first guess; then it scales its power by how far
+ * the last bulb carried, adds what it thinks the change in wind is worth, and after the chimney raises its
+ * angle until it clears. Higher `skill` reads the wind better and is steadier; every rival improves per throw.
  */
 export function aimComputer({ stage, side, wind, skill, memory, rand }) {
   const sense = Math.min(1, skill * 0.9 + SENSE_PER_THROW * memory.throws);

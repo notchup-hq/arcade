@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tripMs, skipTurn } from '../games/lob/pressure.js';
+import { CHEERS, guide, loseRun, matchPoints, newRun, newWave, paintCheer, pickCheer, pickQuip, tripMs, windAt, winMatch } from '../games/lob/solo.js';
 import {
-  MAX_ANGLE, MAX_POWER, MAX_WIND, MIN_ANGLE, MIN_POWER, STREETS, WINS, aimComputer, carry, createMatch, fly, guide, learn, loseRun, matchPoints, newMemory, newRun,
-  rivalFor, rollWind, seeded, shown, solvePower, stageFor, takeTurn, winMatch,
+  MAX_ANGLE, MAX_POWER, MAX_WIND, MIN_ANGLE, MIN_POWER, STREETS, WINS, aimComputer, carry, createMatch, fly, learn, newMemory,
+  rivalFor, rollWind, seeded, shown, solvePower, stageFor, takeTurn,
 } from '../games/lob/rules.js';
 
 const street = STREETS[0];
@@ -302,27 +302,7 @@ test('a rival makes its trip for a lamp faster with each level, at a random pace
   assert.equal(slowest[0], 9900);
 });
 
-test('skipping a turn hands it to the rival with a new wind, and a throw then goes the rival\'s way', () => {
-  const match = createMatch({ stage: wide, windMax: 8, rand: seeded(5) });
-  takeTurn(match, 50, 60);
-  takeTurn(match, 50, 60);
-  assert.equal(match.turn, 'left');
-  skipTurn(match);
-  assert.equal(match.turn, 'right');
-  assert.ok(Math.abs(match.wind) <= 8);
-  const flight = takeTurn(match, 50, 60);
-  assert.equal(flight.side, 'right');
-  assert.deepEqual(match.throws, { left: 1, right: 2 });
-});
-
-test('a finished match cannot skip a turn', () => {
-  const match = createMatch({ stage: wide, windMax: 0 });
-  match.winner = 'left';
-  assert.throws(() => skipTurn(match));
-});
-
-test('every cheer starts and ends at rest, and the pick covers them all', async () => {
-  const { CHEERS, pickCheer, paintCheer } = await import('../games/lob/pressure.js');
+test('every cheer starts and ends at rest, and the pick covers them all', () => {
   assert.deepEqual(new Set(Array.from({ length: 30 }, (_, i) => pickCheer(() => i / 30))), new Set(CHEERS));
   const calls = [];
   let strokes = 0;
@@ -331,16 +311,45 @@ test('every cheer starts and ends at rest, and the pick covers them all', async 
     for (const t of [0, 1]) {
       calls.length = 0;
       strokes = 0;
-      paintCheer(ctx, '#fff', wide.sides.left, kind, t);
+      paintCheer(ctx, { cyan: '#fff' }, 'cyan', wide.sides.left, { kind }, t);
       assert.ok(Math.abs(calls[0][1] - wide.sides.left.roof) < 1e-9, `${kind} at ${t}`);
       assert.equal(strokes, 0, `${kind} has no arms at rest (t ${t})`);
     }
   }
 });
 
-test('a quip is picked at random and never repeats the last one', async () => {
-  const { pickQuip } = await import('../games/lob/pressure.js');
+test('a quip is picked at random and never repeats the last one', () => {
   const all = new Set(Array.from({ length: 40 }, (_, i) => pickQuip(() => i / 40)));
-  assert.equal(all.size, 6);
+  assert.equal(all.size, 5);
   for (const last of all) for (const r of [0, 0.5, 0.99]) assert.notEqual(pickQuip(() => r, last), last);
+});
+
+test('the wind drifts smoothly, stays within its limit and is the same for the same wave', () => {
+  const wave = newWave(seeded(3));
+  for (const max of [4, 12]) {
+    let previous = windAt(wave, max, 0);
+    for (let t = 0.05; t < 120; t += 0.05) {
+      const now = windAt(wave, max, t);
+      assert.ok(Math.abs(now) <= max);
+      assert.ok(Math.abs(now - previous) <= max * 0.1, `a jump of ${Math.abs(now - previous)} in 0.05 s`);
+      previous = now;
+    }
+  }
+  assert.equal(windAt(wave, 8, 17.3), windAt(newWave(seeded(3)), 8, 17.3));
+});
+
+test('every match blows differently, and the wind reaches both ways within a minute', () => {
+  assert.notEqual(windAt(newWave(seeded(1)), 8, 9), windAt(newWave(seeded(2)), 8, 9));
+  const winds = Array.from({ length: 600 }, (_, i) => windAt(newWave(seeded(4)), 12, i / 10));
+  assert.ok(Math.max(...winds) > 4 && Math.min(...winds) < -4);
+});
+
+test('a bulb flies the same in a wind that is a function of time as in the same steady wind', () => {
+  assert.deepEqual(fly(wide, 'left', 45, 70, () => 3), fly(wide, 'left', 45, 70, 3));
+});
+
+test('a wind that picks up during the flight pushes a bulb further than one that stays calm', () => {
+  const calm = fly(wide, 'left', 60, 70, 0).landing.x;
+  const rising = fly(wide, 'left', 60, 70, (s) => 4 * s).landing.x;
+  assert.ok(rising > calm);
 });
