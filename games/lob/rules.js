@@ -28,9 +28,9 @@ const WIND_PUSH = 0.8;                 // sideways units per s² for each point 
 const STEP = 1 / 120;                  // physics step, s; the path keeps every second one (1/60 s)
 const MAX_STEPS = 1200;                // a throw not landed by then (10 s) is lost
 
-const other = (side) => (side === 'left' ? 'right' : 'left');
+export const other = (side) => (side === 'left' ? 'right' : 'left');
 const windPush = (stage) => WIND_PUSH * stage.w / 160;   // a narrower stage is pushed less
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 // ---------- Streets: each rival has a stretch of its own ----------
 

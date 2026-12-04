@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CHEERS, guide, loseRun, matchPoints, newRun, newWave, paintCheer, pickCheer, pickQuip, tripMs, windAt, winMatch } from '../games/lob/solo.js';
+import { CHEERS, angry, guide, loseRun, matchPoints, newRun, newWave, paintCheer, pickCheer, pickQuip, tripMs, walker, windAt, winMatch } from '../games/lob/solo.js';
 import {
   MAX_ANGLE, MAX_POWER, MAX_WIND, MIN_ANGLE, MIN_POWER, STREETS, WINS, aimComputer, carry, createMatch, fly, learn, newMemory,
   rivalFor, rollWind, seeded, shown, solvePower, stageFor, takeTurn,
@@ -324,18 +324,20 @@ test('a quip is picked at random and never repeats the last one', () => {
   for (const last of all) for (const r of [0, 0.5, 0.99]) assert.notEqual(pickQuip(() => r, last), last);
 });
 
-test('the wind drifts smoothly, stays within its limit and is the same for the same wave', () => {
-  const wave = newWave(seeded(3));
-  for (const max of [4, 12]) {
-    let previous = windAt(wave, max, 0);
+test('the wind never moves faster than 3.5 a second at 12, in the quickest wave a match can have', () => {
+  const quickest = newWave(() => 0);
+  assert.deepEqual([quickest.p1, quickest.p2], [28, 14]);
+  assert.ok(newWave(() => 0.999).p1 <= 40 && newWave(() => 0.999).p2 <= 20);
+  for (const wave of [quickest, newWave(seeded(3))]) {
+    let previous = windAt(wave, 12, 0);
     for (let t = 0.05; t < 120; t += 0.05) {
-      const now = windAt(wave, max, t);
-      assert.ok(Math.abs(now) <= max);
-      assert.ok(Math.abs(now - previous) <= max * 0.1, `a jump of ${Math.abs(now - previous)} in 0.05 s`);
+      const now = windAt(wave, 12, t);
+      assert.ok(Math.abs(now) <= 12);
+      assert.ok(Math.abs(now - previous) <= 3.51 * 0.05, `a jump of ${Math.abs(now - previous)} in 0.05 s`);
       previous = now;
     }
   }
-  assert.equal(windAt(wave, 8, 17.3), windAt(newWave(seeded(3)), 8, 17.3));
+  assert.equal(windAt(quickest, 8, 17.3), windAt(newWave(() => 0), 8, 17.3));
 });
 
 test('every match blows differently, and the wind reaches both ways within a minute', () => {
@@ -352,4 +354,31 @@ test('a wind that picks up during the flight pushes a bulb further than one that
   const calm = fly(wide, 'left', 60, 70, 0).landing.x;
   const rising = fly(wide, 'left', 60, 70, (s) => 4 * s).landing.x;
   assert.ok(rising > calm);
+});
+
+test('the rival only swears in symbols, and only while it is cursing, not at rest', () => {
+  for (let i = 0; i < 20; i++) assert.match(angry(() => i / 20).swear, /^[#@%&$*!]+$/);
+  const texts = [];
+  const ctx = new Proxy({}, { get: (_, name) => (...args) => { if (name === 'fillText') texts.push(args[0]); }, set: () => true });
+  const colours = { magenta: '#f0f' };
+  paintCheer(ctx, colours, 'magenta', wide.sides.right, { kind: 'fist', swear: '#@%&!' }, 0.25);
+  assert.deepEqual(texts, ['#@%&!']);
+  texts.length = 0;
+  for (const t of [0, 1]) paintCheer(ctx, colours, 'magenta', wide.sides.right, { kind: 'fist', swear: '#@%&!' }, t);
+  assert.deepEqual(texts, []); // at rest there is no fist and no bubble
+});
+
+test('the rival leaves its spot, reaches the box halfway, holds the lamp on the way back and ends at its spot', () => {
+  const stand = wide.sides.right.stand.x;
+  assert.equal(walker(wide, 0).side.stand.x, stand);
+  assert.equal(walker(wide, 1).side.stand.x, stand);
+  assert.ok(Math.abs(walker(wide, 0.45).side.stand.x - stand) > 5);
+  assert.equal(walker(wide, 0.5).lamp, false);
+  assert.equal(walker(wide, 0.6).lamp, true);
+  assert.notEqual(walker(tall, 0.45).side.stand.x, tall.sides.right.stand.x);
+});
+
+test('from the ninth rival on, a trip takes the same time', () => {
+  assert.ok(tripMs(7, () => 0.5) > tripMs(8, () => 0.5));
+  assert.equal(tripMs(8, () => 0.5), tripMs(30, () => 0.5));
 });

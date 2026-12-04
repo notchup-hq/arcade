@@ -1,11 +1,10 @@
 // What the page adds to Lob: a solo run, the drifting wind, the rival's trips to its bulb box, cheers and
 // the figures on the street. Page-only, so the hall's demo (which has a size budget) does not load it.
 
-import { fly } from './rules.js';
+import { clamp, fly } from './rules.js';
 import { drawBulb, drawPop, text, thrower } from './scene.js';
 
 const TAU = Math.PI * 2;
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 // ---------- A solo run ----------
 
@@ -113,7 +112,7 @@ function paintBox(ctx, c, stage) {
 }
 
 /** Where the rival stands `p` of the way through its trip, and whether it holds a lamp. */
-function walker(stage, p) {
+export function walker(stage, p) {
   const s = stage.sides.right;
   const away = p < REACH ? p / REACH : p < PICK ? 1 : 1 - (p - PICK) / (1 - PICK);
   const bob = p > 0 && p < 1 && (p < REACH || p > PICK) ? 0.35 * Math.abs(Math.sin(p * 90)) : 0;
