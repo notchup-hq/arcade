@@ -28,13 +28,24 @@ export function loseRun(run) {
 /** The start of the arc, for the dotted guide. */
 export const guide = (stage, side, angle, power, wind) => fly(stage, side, angle, power, wind, 0.5).path;
 
-// ---------- The wind drifts ----------
+// ---------- The wind holds, then glides ----------
 
-/** A match's wind: two slow swells with random lengths and starts. */
-export const newWave = (rand) => ({ p1: 28 + rand() * 12, f1: rand() * TAU, p2: 14 + rand() * 6, f2: rand() * TAU });
+const GLIDE = 10; // seconds a glide to the next strength takes
 
-/** The wind `t` seconds into the match, within -max to max and smooth (at most about 3.5 a second at max 12). */
-export const windAt = (wave, max, t) => max * (0.7 * Math.sin((TAU * t) / wave.p1 + wave.f1) + 0.3 * Math.sin((TAU * t) / wave.p2 + wave.f2));
+/** A match's wind: it holds a strength for `hold` seconds, then glides to the next. `seed` picks the strengths. */
+export const newWave = (rand) => ({ seed: rand() * 1000, hold: 8 + rand() * 8 });
+
+/** The wind `t` seconds into the match, from -max to max: steady, then a smooth glide (at most 0.3 max a second). */
+export function windAt(wave, max, t) {
+  const length = wave.hold + GLIDE;
+  const k = Math.floor(t / length);
+  const strength = (i) => {
+    const x = Math.sin(i * 12.9898 + wave.seed) * 43758.5453;
+    return max * (2 * (x - Math.floor(x)) - 1);
+  };
+  const g = clamp((t - k * length - wave.hold) / GLIDE, 0, 1);
+  return strength(k) + (strength(k + 1) - strength(k)) * g * g * (3 - 2 * g);
+}
 
 // ---------- The rival's trip for a lamp ----------
 
@@ -118,6 +129,9 @@ export function walker(stage, p) {
   const bob = p > 0 && p < 1 && (p < REACH || p > PICK) ? 0.35 * Math.abs(Math.sin(p * 90)) : 0;
   return { lamp: p >= PICK, side: { ...s, roof: s.roof + bob, stand: { x: s.stand.x + (boxX(stage) - s.stand.x) * away, y: s.stand.y + bob } } };
 }
+
+/** Whether a bulb at [x, y] has hit the thrower standing on `side` (the figure is about 2.4 wide and 6 tall, the bulb about 1.3 across). */
+export const bonks = ([x, y], side) => Math.abs(x - side.stand.x) < 2.4 && y > side.roof - 1.3 && y < side.roof + 7.3;
 
 /** The box, both throwers (the rival on its trip, a cheering one), bulbs and rings. `s` is { trip, cheers, still, holding(side), bulbs, pops }. */
 export function figures(ctx, c, stage, s) {

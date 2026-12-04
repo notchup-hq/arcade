@@ -169,34 +169,6 @@ export function createMatch({ stage, windMax, rand = Math.random }) {
   };
 }
 
-/** Take the current side's throw. Returns the flight with `side` added; moves the match on. */
-export function takeTurn(match, angle, power) {
-  if (match.winner) throw new Error('the match is over');
-  const side = match.turn;
-  const usedWind = match.wind;
-  const flight = fly(match.stage, side, clamp(angle, MIN_ANGLE, MAX_ANGLE), clamp(power, MIN_POWER, MAX_POWER), usedWind);
-  match.throws[side] += 1;
-  if (flight.hit) match.hits[other(side)] += 1;
-  if (match.hits[other(side)] >= WINS) {
-    match.winner = side;
-  } else {
-    match.turn = other(side);
-    match.wind = rollWind(match.rand, match.windMax);
-  }
-  return { ...flight, side, wind: usedWind };
-}
-
-/**
- * What the board shows while `flight` (the latest throw) is still on screen: its hit counts once it has
- * landed, and the wind is the one it was thrown in. With no flight, the match as it is.
- */
-export function shown(match, flight, landed) {
-  if (!flight) return { hits: match.hits, wind: match.wind };
-  const hits = { ...match.hits };
-  if (flight.hit && !landed) hits[flight.side === 'left' ? 'right' : 'left'] -= 1;
-  return { hits, wind: flight.wind };
-}
-
 // ---------- The computer: aims like a person ----------
 
 /** The horizontal distance from the thrower to the middle of the other billboard. */

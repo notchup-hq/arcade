@@ -1,10 +1,9 @@
-// Lob in attract mode: two computer players trade throws on the cabinet's screen by the real rules,
-// calmly (a long look at the wind, a slow bulb, a soft pop), until one billboard has taken three hits.
-// Then the logo notches up, this browser's top 5 shows, and the next street starts. Nothing shakes or
-// flashes.
+// Lob in attract mode: two computers trade throws by the real rules, calmly, until a billboard has taken
+// three hits. Then the logo notches up, the top 5 shows and the next street starts. Nothing flashes.
 
 import { createTail, drawNotchUp } from '../../js/screens.js';
-import { aimComputer, createMatch, learn, newMemory, rivalFor, seeded, shown, stageFor, takeTurn } from './rules.js';
+import { aimComputer, createMatch, learn, newMemory, rivalFor, seeded, stageFor } from './rules.js';
+import { shown, takeTurn } from './turns.js';
 import { drawScene } from './scene.js';
 
 const AIM_MS = 1200;
