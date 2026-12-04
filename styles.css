@@ -69,7 +69,7 @@ button {
   cursor: pointer;
 }
 button:hover:not(:disabled) { border-color: var(--neon-cyan); }
-.sheet button:disabled { opacity: 0.4; cursor: default; } /* in dialogs only: Lob disables its controls between throws, and dimming them each turn would flicker */
+.sheet button:disabled { opacity: 0.4; cursor: default; } /* dialogs only: Lob's controls are disabled in turn, and dimming them would flicker */
 button[aria-pressed="true"] { border-color: var(--neon-cyan); box-shadow: var(--glow-cyan); }
 button.primary {
   border-color: var(--neon-gold);
@@ -669,9 +669,11 @@ html:has(body.game), body.game { overflow: hidden; overscroll-behavior: none; }
   box-shadow: var(--glow-cyan);
   background: var(--neon-bg);
   overflow: hidden;
+  position: relative;
 }
+.again { position: absolute; inset: 50% auto auto 50%; translate: -50% -50%; }
 .scene { display: block; width: 100%; height: 100%; cursor: crosshair; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.game[data-game="lob"] .status, .game[data-game="bent-beam"] .status { height: 3em; overflow: hidden; } /* two lines always, so the street never resizes when the words change */
+.game[data-game="lob"] .status, .game[data-game="bent-beam"] .status { height: 3em; overflow: hidden; } /* two lines always: the street never resizes */
 .aim { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1rem; }
 .stepper { display: flex; align-items: center; gap: 0.25rem; }
 .stepper button { font-size: 1.5rem; line-height: 1; padding: 0; touch-action: manipulation; }

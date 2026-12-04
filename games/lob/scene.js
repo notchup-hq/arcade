@@ -21,7 +21,7 @@ export function fitWorld(w, h, stage) {
 }
 
 /** Upright text in the flipped world (y up): `at` is the middle of the text's baseline. */
-function text(ctx, str, x, y, size, fill, align = 'center') {
+export function text(ctx, str, x, y, size, fill, align = 'center') {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(1, -1);
@@ -101,7 +101,7 @@ function paintStreet(g, w, h, c, stage) {
   }
   g.fillStyle = 'rgb(232 238 245 / 0.13)';
   g.beginPath();
-  g.arc(stage.w * 0.5, stage.h * 0.82, stage.portrait ? 6 : 5, 0, Math.PI * 2);
+  g.arc(stage.w * (stage.street.left > stage.street.right ? 0.64 : 0.36), stage.h * 0.82, stage.portrait ? 6 : 5, 0, Math.PI * 2);
   g.fill();
 
   const far = { top: stage.h * 0.62, base: stage.h * 0.28, wall: '#0a1429', windowOn: ['rgb(94 242 255 / 0.28)', 'rgb(242 201 76 / 0.3)'], lit: 0.14 };
@@ -264,10 +264,36 @@ function dotted(ctx, path, colour, alpha, width) {
   ctx.restore();
 }
 
+/** A bulb in flight: a soft glow and a bright core at [x, y]. */
+export function drawBulb(ctx, [x, y]) {
+  const glow = ctx.createRadialGradient(x, y, 0, x, y, 4.5);
+  glow.addColorStop(0, 'rgb(242 201 76 / 0.6)');
+  glow.addColorStop(1, 'rgb(242 201 76 / 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#fff4c9';
+  ctx.beginPath();
+  ctx.arc(x, y, 1.3, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+/** The soft ring where a bulb hits; `t` runs from 0 to 1. */
+export function drawPop(ctx, { x, y, t }) {
+  ctx.fillStyle = `rgb(242 201 76 / ${0.2 * (1 - t)})`;
+  ctx.strokeStyle = `rgb(242 201 76 / ${0.8 * (1 - t)})`;
+  ctx.lineWidth = 0.5;
+  ctx.beginPath();
+  ctx.arc(x, y, 1.5 + 9 * t, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+}
+
 /**
- * Draw one frame. `view`: stage, hits {left, right}, wind, rival {sign, colour}, holding (the side with a
- * bulb in hand, or null), target (the side whose sign is being aimed at), trails [{ path, alpha }] (the last throws, faint), guide (the start of the arc
- * being aimed, or null), figures (a function that draws both throwers, for the page), smoke (ms, 0 for still), bulb ([x, y] in flight, or null) and pop ({ x, y, t } with t from 0 to 1).
+ * Draw one frame. `view`: stage, hits, wind, rival, holding (the side with a bulb in hand, or null), target
+ * (the side aimed at), trails, guide (start of the arc being aimed), figures (the page draws the throwers
+ * itself), smoke (ms, 0 for still), bulb ([x, y]) and pop ({ x, y, t }).
  */
 export function drawScene(ctx, w, h, c, view) {
   const { stage } = view;
@@ -299,30 +325,8 @@ export function drawScene(ctx, w, h, c, view) {
     }
     ctx.globalAlpha = 1;
   }
-  if (view.bulb) {
-    const [x, y] = view.bulb;
-    const glow = ctx.createRadialGradient(x, y, 0, x, y, 4.5);
-    glow.addColorStop(0, 'rgb(242 201 76 / 0.6)');
-    glow.addColorStop(1, 'rgb(242 201 76 / 0)');
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(x, y, 4.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#fff4c9';
-    ctx.beginPath();
-    ctx.arc(x, y, 1.3, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  if (view.pop) {
-    const { x, y, t } = view.pop;
-    ctx.fillStyle = `rgb(242 201 76 / ${0.2 * (1 - t)})`;
-    ctx.strokeStyle = `rgb(242 201 76 / ${0.8 * (1 - t)})`;
-    ctx.lineWidth = 0.5;
-    ctx.beginPath();
-    ctx.arc(x, y, 1.5 + 9 * t, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  }
+  if (view.bulb) drawBulb(ctx, view.bulb);
+  if (view.pop) drawPop(ctx, view.pop);
   ctx.restore();
 }
 

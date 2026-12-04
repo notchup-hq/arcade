@@ -18,9 +18,9 @@
   <meta property="og:locale" content="en">
   <link rel="stylesheet" href="../../styles.css">
   <!-- Every module main.js pulls in, fetched at once (./dev sync writes the list, tests/preload.test.js checks it). -->
-  <link rel="modulepreload" href="pressure.js">
   <link rel="modulepreload" href="rules.js">
   <link rel="modulepreload" href="scene.js">
+  <link rel="modulepreload" href="solo.js">
   <link rel="modulepreload" href="../../js/attract.js">
   <link rel="modulepreload" href="../../js/canvas.js">
   <link rel="modulepreload" href="../../js/city.js">
@@ -60,6 +60,7 @@
 
     <div id="arena" class="arena">
       <canvas id="scene" class="scene" data-play role="img" aria-label="Two rooftops across a street at night. Throw bulbs at the rival's billboard on the right."></canvas>
+      <button type="button" id="again" class="primary again" hidden>New run</button>
     </div>
 
     <p id="status" class="status" role="status"></p>
@@ -86,12 +87,12 @@
   <dialog id="help" class="sheet" aria-labelledby="help-title">
     <form method="dialog">
       <h2 id="help-title">How to play</h2>
-      <p>Lob glowing bulbs at the billboard on the other roof, the sign inside the gold brackets. The players are not the target. Three hits on the sign and it goes dark. A chimney stands in the middle of the street, so a flat, hard throw hits it: lob over it. The wind changes every throw: the chimney's smoke leans with it and the number says how strong.</p>
+      <p>Lob glowing bulbs at the billboard on the other roof, the sign inside the gold brackets. The players are not the target. Three hits on the sign and it goes dark. A chimney stands in the middle of the street, so a flat, hard throw hits it: lob over it. The wind never stops drifting, even while a bulb is in the air: the chimney's smoke leans with it and the number says how strong.</p>
       <ul>
         <li>Drag back from your roof and let go. Pulling further throws harder, pulling lower throws higher, and a high lob clears the chimney.</li>
         <li>Or use − and + for the angle and the power, then press Throw.</li>
         <li>On a keyboard: up and down for the angle, left and right for the power, Space to throw.</li>
-        <li>Solo is a run: beat one rival after another. Each aims a little better, with a little more wind. The rival does not wait for ever: if you take too long it throws again, sooner with each rival. The run ends on your first loss. Beat a rival in fewer throws for a bonus.</li>
+        <li>Solo is a run: beat one rival after another, and nobody waits for a turn. Throw when you like, one bulb at a time. The rival goes to its box of lamps on the roof, and throws when it is back, whether you are ready or not. Each rival aims a little better, walks faster and has more wind. The run ends on your first loss. Beat a rival in fewer throws for a bonus.</li>
         <li>Two players share one device and take turns. It has no scores.</li>
       </ul>
       <p class="credit">Lob is made by <a href="https://www.notchup.fi">Notchup</a>. No ads, no cookies, no tracking. <span class="version">v0.3.0</span></p>
