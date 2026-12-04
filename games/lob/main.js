@@ -3,7 +3,7 @@
 // mouse), with the − and + buttons and Throw, or with the arrow keys and Space. The page fits the screen
 // without scrolling; help and the hall of fame open in dialogs.
 
-import { wireDialogs } from '../../js/dialogs.js';
+import { dialogOpen, wireDialogs } from '../../js/dialogs.js';
 import { createFame } from '../../js/fame.js';
 import { neonColours } from '../../js/attract.js';
 import { sharpCanvas } from '../../js/canvas.js';
@@ -68,6 +68,7 @@ let trails = [];
 let primary = 'throw';   // what the big button does now: 'throw', 'next', 'again'
 let drag = null;
 let cheer = null;        // a thrower celebrating a hit: { side, kind, ms }
+let hurrying = false;    // the rival has just thrown and is waiting for you (solo only)
 let patience = 0;        // the timer that makes the rival throw again when you are slow
 let epoch = 0;           // bumped when a match is thrown away, so old timers do nothing
 let matches = 0;
@@ -168,6 +169,7 @@ function setAim(side, angle, power) {
 /** A step on the angle or the power of the side whose turn it is, toward the other roof for power. */
 function nudge(what, by) {
   if (!myTurn()) return;
+  if (hurrying) { clearTimeout(patience); waitForPlayer(epoch); } // aiming with the buttons or keys is not dawdling
   const a = aim[match.turn];
   if (what === 'angle') setAim(match.turn, a.angle + by, a.power);
   else setAim(match.turn, a.angle, a.power + by);
@@ -178,6 +180,7 @@ function nudge(what, by) {
 function startMatch() {
   epoch++;
   clearTimeout(patience);
+  hurrying = false;
   cheer = null;
   cheerLoop.stop();
   const portrait = ui.arena.clientWidth / ui.arena.clientHeight < 1.1;
@@ -221,6 +224,7 @@ function resultText(flight) {
 
 function throwNow(angle, power) {
   clearTimeout(patience);
+  hurrying = false;
   phase = 'fly';
   drag = null;
   const thrown = { angle, power, wind: match.wind };
@@ -257,12 +261,21 @@ function waitForPlayer(token, ms = patienceFor(run.level)) {
       return;
     }
     skipTurn(match);
+    drag = null;
+    hurrying = false;
     phase = 'wait';
     showAll();
     say('Too slow! The rival throws again.');
     setTimeout(() => computerThrow(token), THINK_MS);
   }, ms);
 }
+
+/** A dialog or a hidden tab stops the wait; when you are back the rival gives you its full patience again. */
+const stopWaiting = () => clearTimeout(patience);
+function resumeWaiting() {
+  if (hurrying && phase === 'aim' && !document.hidden && !dialogOpen()) waitForPlayer(epoch);
+}
+document.addEventListener('visibilitychange', () => (document.hidden ? stopWaiting() : resumeWaiting()));
 
 const loop = createLoop({
   step(dt) {
@@ -325,7 +338,8 @@ function finishThrow() {
   } else {
     phase = 'aim';
     showAll();
-    if (!twoPlayers && flight.side === 'right') waitForPlayer(epoch);
+    hurrying = !twoPlayers && flight.side === 'right';
+    if (hurrying) waitForPlayer(epoch);
   }
 }
 
@@ -407,7 +421,7 @@ ui.canvas.addEventListener('pointerdown', (e) => {
   ui.canvas.setPointerCapture(e.pointerId);
 });
 ui.canvas.addEventListener('pointermove', (e) => {
-  if (!drag || e.pointerId !== drag.id) return;
+  if (!drag || e.pointerId !== drag.id || !myTurn()) return;
   const a = dragAim(drag.from, { x: e.clientX, y: e.clientY });
   if (a.len < MIN_DRAG) return;
   drag.aimed = true;
@@ -452,7 +466,7 @@ const fame = createFame({
   columns: [{ key: 'rivals', head: 'Rivals', cell: String }],
 });
 
-wireDialogs({ help: ui.help, fame });
+wireDialogs({ help: ui.help, fame, pause: stopWaiting, resume: resumeWaiting });
 
 initSettings(() => phase !== 'over' && Boolean(run?.score));
 fame.render();

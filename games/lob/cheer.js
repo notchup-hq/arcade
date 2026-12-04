@@ -28,7 +28,8 @@ export function paintCheer(ctx, colour, side, kind, t) {
     ctx.lineTo(x + Math.sin(lean) * 3, shoulder + Math.cos(lean) * 3);
     ctx.stroke();
   };
+  if (swell < 0.05) return; // at rest the figure has no arms
   if (kind === 'wave') arm(side.dir * (0.5 + 0.5 * Math.sin(t * Math.PI * 6)) * swell * 1.2);
   else if (kind === 'arms') { arm(-0.5 * swell); arm(0.5 * swell); }
-  else if (lift > 0) { arm(-0.9); arm(0.9); }
+  else { arm(-0.9); arm(0.9); }
 }
