@@ -234,7 +234,7 @@ function brackets(ctx, c, b) {
   ctx.stroke();
 }
 
-function thrower(ctx, c, side, colour, holding) {
+export function thrower(ctx, c, side, colour, holding) {
   const { x, y } = side.stand;
   ctx.fillStyle = c[colour];
   ctx.fillRect(x - 1.2, side.roof, 2.4, 3.2);
@@ -267,7 +267,7 @@ function dotted(ctx, path, colour, alpha, width) {
 /**
  * Draw one frame. `view`: stage, hits {left, right}, wind, rival {sign, colour}, holding (the side with a
  * bulb in hand, or null), target (the side whose sign is being aimed at), trails [{ path, alpha }] (the last throws, faint), guide (the start of the arc
- * being aimed, or null), cheer ({ side, paint }, or null), smoke (ms, 0 for still), bulb ([x, y] in flight, or null) and pop ({ x, y, t } with t from 0 to 1).
+ * being aimed, or null), figures (a function that draws both throwers, for the page), smoke (ms, 0 for still), bulb ([x, y] in flight, or null) and pop ({ x, y, t } with t from 0 to 1).
  */
 export function drawScene(ctx, w, h, c, view) {
   const { stage } = view;
@@ -282,10 +282,10 @@ export function drawScene(ctx, w, h, c, view) {
   ownSign(ctx, c, left.board, left.roof, view.hits.left);
   rivalSign(ctx, c, right.board, right.roof, view.hits.right, view.rival.sign, view.rival.colour);
   brackets(ctx, c, stage.sides[view.target].board);
-  const { cheer } = view;
-  for (const [side, colour] of [['left', 'cyan'], ['right', 'magenta']]) {
-    if (cheer?.side === side) cheer.paint(ctx, c[colour], stage.sides[side]);
-    else thrower(ctx, c, stage.sides[side], colour, view.holding === side);
+  if (view.figures) view.figures(ctx, c, stage);
+  else {
+    thrower(ctx, c, left, 'cyan', view.holding === 'left');
+    thrower(ctx, c, right, 'magenta', view.holding === 'right');
   }
 
   for (const t of view.trails) dotted(ctx, t.path, c.gold, t.alpha, 0.55);
