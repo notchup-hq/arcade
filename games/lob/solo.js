@@ -32,19 +32,27 @@ export const guide = (stage, side, angle, power, wind) => fly(stage, side, angle
 
 const GLIDE = 10; // seconds a glide to the next strength takes
 
-/** A match's wind: it holds a strength for `hold` seconds, then glides to the next. `seed` picks the strengths. */
-export const newWave = (rand) => ({ seed: rand() * 1000, hold: 8 + rand() * 8 });
+/** A wind: it holds a strength for `hold` seconds, then glides to the next. `seed` picks the strengths. From second `at` it first glides from `from` (a throw sets a new wind going). */
+export const newWave = (rand, at = 0, from = null) => ({ seed: rand() * 1000, hold: 8 + rand() * 8, at, from });
+
+const ease = (g) => g * g * (3 - 2 * g);
+const strengthOf = (wave, max, i) => {
+  const x = Math.sin(i * 12.9898 + wave.seed) * 43758.5453;
+  return max * (2 * (x - Math.floor(x)) - 1);
+};
 
 /** The wind `t` seconds into the match, from -max to max: steady, then a smooth glide (at most 0.3 max a second). */
 export function windAt(wave, max, t) {
+  t -= wave.at;
+  const strength = (i) => strengthOf(wave, max, i);
+  if (wave.from !== null) {
+    if (t < GLIDE) return wave.from + (strength(0) - wave.from) * ease(clamp(t / GLIDE, 0, 1));
+    t -= GLIDE;
+  }
   const length = wave.hold + GLIDE;
   const k = Math.floor(t / length);
-  const strength = (i) => {
-    const x = Math.sin(i * 12.9898 + wave.seed) * 43758.5453;
-    return max * (2 * (x - Math.floor(x)) - 1);
-  };
   const g = clamp((t - k * length - wave.hold) / GLIDE, 0, 1);
-  return strength(k) + (strength(k + 1) - strength(k)) * g * g * (3 - 2 * g);
+  return strength(k) + (strength(k + 1) - strength(k)) * ease(g);
 }
 
 // ---------- The rival's trip for a lamp ----------

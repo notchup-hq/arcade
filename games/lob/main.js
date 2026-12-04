@@ -242,7 +242,9 @@ function doThrow() {
   if (!canThrow()) return;
   const a = aim[aimSide()];
   drag = null;
-  launch(aimSide(), a.angle, a.power, Math.round(windNow()));
+  const read = Math.round(windNow());
+  launch(aimSide(), a.angle, a.power, read);
+  match.wave = newWave(Math.random, clock / 1000, windNow()); // every throw sets the wind going to a new strength
   showAll();
 }
 
