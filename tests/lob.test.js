@@ -341,6 +341,23 @@ test('the wind holds a strength, then glides: never beyond its limit, never fast
   assert.equal(windAt(newWave(seeded(3)), 8, 17.3), windAt(newWave(seeded(3)), 8, 17.3));
 });
 
+test('a throw sets the wind going to a new strength, from where it was, within the same slope', () => {
+  const old = newWave(seeded(5));
+  for (const at of [0, 3.3, 9, 20, 41.7]) {
+    const was = windAt(old, 12, at);
+    const wave = newWave(seeded(6), at, was);
+    assert.equal(windAt(wave, 12, at), was, 'no jump at the throw');
+    assert.equal(windAt(wave, 12, at - 1), was, 'earlier bulbs keep their wind');
+    let previous = was;
+    for (let t = at; t < at + 60; t += 0.05) {
+      const now = windAt(wave, 12, t);
+      assert.ok(Math.abs(now - previous) < 3.61 * 0.05, 'smooth, including where the glide hands over');
+      previous = now;
+    }
+  }
+  assert.notEqual(windAt(newWave(seeded(6), 5, 0), 12, 15), 0, 'it moves at once');
+});
+
 test('every match blows differently, and over a few minutes the wind reaches both ways', () => {
   assert.notEqual(windAt(newWave(seeded(1)), 8, 9), windAt(newWave(seeded(2)), 8, 9));
   const winds = Array.from({ length: 3000 }, (_, i) => windAt(newWave(seeded(4)), 12, i / 10));
