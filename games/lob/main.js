@@ -15,9 +15,8 @@ import {
   DEFAULT_ANGLE, DEFAULT_POWER, MAX_ANGLE, MAX_POWER, MIN_ANGLE, MIN_POWER, WINS,
   aimComputer, createMatch, guide, learn, loseRun, matchPoints, newMemory, newRun, rivalFor, shown, stageFor, takeTurn, winMatch,
 } from './rules.js';
-import { CHEER_MS, paintCheer, pickCheer } from './cheer.js';
-import { patienceFor, skipTurn } from './hurry.js';
-import { drawScene } from './scene.js';
+import { CHEER_MS, paintBox, paintCheer, paintWalker, pickCheer, skipTurn, tripMs } from './pressure.js';
+import { drawScene, thrower } from './scene.js';
 
 const BOARD = 'lob:solo';
 const ORDER = 'high'; // more points are better
@@ -25,7 +24,6 @@ const FLIGHT_SPEED = 1.3;  // path points (1/60 s each) per tick: a throw takes 
 const RING_MS = 350;       // the soft pop where a bulb hits
 const PAUSE_MS = 450;      // a beat after a miss
 const THINK_MS = 800;      // the computer's turn starts this long after yours ends
-const HOLD_MS = 1000;      // a drag in progress is never cut off; the rival looks again this much later
 const MIN_DRAG = 14;       // CSS px: a shorter drag is a tap, not a throw
 const REPEAT_DELAY = 350;
 const REPEAT_MS = 70;
@@ -68,8 +66,7 @@ let trails = [];
 let primary = 'throw';   // what the big button does now: 'throw', 'next', 'again'
 let drag = null;
 let cheer = null;        // a thrower celebrating a hit: { side, kind, ms }
-let hurrying = false;    // the rival has just thrown and is waiting for you (solo only)
-let patience = 0;        // the timer that makes the rival throw again when you are slow
+let trip = null;        // the rival going to its bulb box for the next lamp: { ms, total, still?, rivalNext? } (solo only)
 let epoch = 0;           // bumped when a match is thrown away, so old timers do nothing
 let matches = 0;
 let smokeMs = 0;         // the smoke's clock; it stays at 0 for visitors who asked for less motion
@@ -104,7 +101,15 @@ function render() {
     rival,
     holding: phase === 'aim' && !match.winner ? match.turn : null,
     target: (anim ? anim.flight.side : match.turn) === 'left' ? 'right' : 'left',
-    cheer: cheer && { side: cheer.side, paint: (ctx, colour, side) => paintCheer(ctx, colour, side, cheer.kind, cheer.ms / CHEER_MS) },
+    figures: (cx, c, st) => {
+      paintBox(cx, c, st);
+      for (const [side, colour] of [['left', 'cyan'], ['right', 'magenta']]) {
+        const s = st.sides[side];
+        if (cheer?.side === side) paintCheer(cx, c[colour], s, cheer.kind, cheer.ms / CHEER_MS);
+        else if (side === 'right' && trip && !trip.still && !still.matches) paintWalker(cx, c, st, clamp(trip.ms / trip.total, 0, 1));
+        else thrower(cx, c, s, colour, (side === 'right' && trip && (trip.still || trip.ms >= trip.total)) || (phase === 'aim' && !match.winner && match.turn === side));
+      }
+    },
     smoke: smokeMs,
     trails,
     guide: myTurn() ? guide(stage, match.turn, a.angle, a.power, match.wind) : null,
@@ -169,7 +174,6 @@ function setAim(side, angle, power) {
 /** A step on the angle or the power of the side whose turn it is, toward the other roof for power. */
 function nudge(what, by) {
   if (!myTurn()) return;
-  if (hurrying) { clearTimeout(patience); waitForPlayer(epoch); } // aiming with the buttons or keys is not dawdling
   const a = aim[match.turn];
   if (what === 'angle') setAim(match.turn, a.angle + by, a.power);
   else setAim(match.turn, a.angle, a.power + by);
@@ -179,8 +183,8 @@ function nudge(what, by) {
 
 function startMatch() {
   epoch++;
-  clearTimeout(patience);
-  hurrying = false;
+  trip = null;
+  tripLoop.stop();
   cheer = null;
   cheerLoop.stop();
   const portrait = ui.arena.clientWidth / ui.arena.clientHeight < 1.1;
@@ -223,8 +227,6 @@ function resultText(flight) {
 }
 
 function throwNow(angle, power) {
-  clearTimeout(patience);
-  hurrying = false;
   phase = 'fly';
   drag = null;
   const thrown = { angle, power, wind: match.wind };
@@ -248,34 +250,52 @@ function doThrow() {
 
 function computerThrow(token) {
   if (token !== epoch) return;
+  trip = null;
+  tripLoop.stop();
   const shot = aimComputer({ stage, side: 'right', wind: match.wind, skill: rival.skill, memory: computer, rand: Math.random });
   throwNow(shot.angle, shot.power);
 }
 
-/** In a solo run the rival throws again when you take too long: no clock is shown, only the rival's next throw. */
-function waitForPlayer(token, ms = patienceFor(run.level)) {
-  patience = setTimeout(() => {
-    if (token !== epoch || phase !== 'aim') return;
-    if (drag?.aimed) {
-      waitForPlayer(token, HOLD_MS);
-      return;
-    }
-    skipTurn(match);
-    drag = null;
-    hurrying = false;
-    phase = 'wait';
-    showAll();
-    say('Too slow! The rival throws again.');
-    setTimeout(() => computerThrow(token), THINK_MS);
-  }, ms);
+/**
+ * After each of its throws the rival goes to its bulb box for the next lamp, which takes a random time. It
+ * throws when it is back, whether or not you have thrown, so the walk is your time (there is no clock).
+ */
+function startTrip() {
+  trip = { ms: cheer ? -CHEER_MS : 0, total: tripMs(run.level, Math.random) }; // the walk starts after a cheer
+  tripLoop.start();
 }
 
-/** A dialog or a hidden tab stops the wait; when you are back the rival gives you its full patience again. */
-const stopWaiting = () => clearTimeout(patience);
-function resumeWaiting() {
-  if (hurrying && phase === 'aim' && !document.hidden && !dialogOpen()) waitForPlayer(epoch);
+/** The rival throws when its trip ends, never sooner than a beat from now. The trip loop drives it, so a dialog holds it too. */
+function throwWhenBack() {
+  trip ??= { ms: 0, total: 0, still: true }; // it already has a lamp in hand
+  trip.rivalNext = true;
+  trip.token = epoch;
+  trip.total = Math.max(trip.total, trip.ms + THINK_MS);
+  if (!dialogOpen()) tripLoop.start();
 }
-document.addEventListener('visibilitychange', () => (document.hidden ? stopWaiting() : resumeWaiting()));
+
+function hurryNow() {
+  skipTurn(match);
+  drag = null;
+  phase = 'wait';
+  showAll();
+  say('Too slow! The rival throws again.');
+  throwWhenBack();
+}
+
+const tripLoop = createLoop({
+  step(dt) {
+    if (!trip) return; // the loop may tick once more after it was stopped
+    trip.ms += dt;
+    if (trip.ms < trip.total) return;
+    if (!trip.rivalNext) {
+      if (phase === 'aim') hurryNow();
+    } else if (phase === 'wait') {
+      computerThrow(trip.token);
+    }
+  },
+  draw: () => { if (!still.matches) render(); }, // with reduced motion nothing on screen changes during a trip
+});
 
 const loop = createLoop({
   step(dt) {
@@ -333,18 +353,18 @@ function finishThrow() {
   const turnText = twoPlayers ? `${names()[next]}: your throw.` : next === 'left' ? 'Your throw.' : '';
   say(`${text} ${turnText}`);
   if (!twoPlayers && next === 'right') {
-    const token = epoch;
-    setTimeout(() => computerThrow(token), THINK_MS);
+    throwWhenBack();
   } else {
     phase = 'aim';
     showAll();
-    hurrying = !twoPlayers && flight.side === 'right';
-    if (hurrying) waitForPlayer(epoch);
+    if (!twoPlayers && flight.side === 'right') startTrip();
   }
 }
 
 async function endMatch() {
   phase = 'over';
+  trip = null;
+  tripLoop.stop();
   const winner = match.winner;
   if (twoPlayers) {
     badge.notchUp();
@@ -466,7 +486,8 @@ const fame = createFame({
   columns: [{ key: 'rivals', head: 'Rivals', cell: String }],
 });
 
-wireDialogs({ help: ui.help, fame, pause: stopWaiting, resume: resumeWaiting });
+// The rival's walk waits while a dialog is open (the loop itself stops in a hidden tab).
+wireDialogs({ help: ui.help, fame, pause: () => tripLoop.stop(), resume: () => { if (trip && !dialogOpen()) tripLoop.start(); } });
 
 initSettings(() => phase !== 'over' && Boolean(run?.score));
 fame.render();

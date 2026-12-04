@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { patienceFor, skipTurn } from '../games/lob/hurry.js';
+import { tripMs, skipTurn } from '../games/lob/pressure.js';
 import {
   MAX_ANGLE, MAX_POWER, MAX_WIND, MIN_ANGLE, MIN_POWER, STREETS, WINS, aimComputer, carry, createMatch, fly, guide, learn, loseRun, matchPoints, newMemory, newRun,
   rivalFor, rollWind, seeded, shown, solvePower, stageFor, takeTurn, winMatch,
@@ -292,11 +292,14 @@ test('while a throw is in the air, its hit and its new wind are not shown yet', 
   assert.deepEqual(shown(match, null, false), { hits: match.hits, wind: match.wind });
 });
 
-test('a rival loses patience sooner with each level, but never below four seconds', () => {
-  const waits = Array.from({ length: 12 }, (_, level) => patienceFor(level));
-  for (let i = 1; i < waits.length; i++) assert.ok(waits[i] <= waits[i - 1]);
-  assert.ok(waits[0] > waits[6]);
-  assert.equal(waits[11], 4000);
+test('a rival makes its trip for a lamp faster with each level, at a random pace, never under 2.4 seconds', () => {
+  const slowest = Array.from({ length: 12 }, (_, level) => tripMs(level, () => 1));
+  const quickest = Array.from({ length: 12 }, (_, level) => tripMs(level, () => 0));
+  for (let i = 1; i < 12; i++) assert.ok(slowest[i] <= slowest[i - 1]);
+  assert.ok(slowest[0] > slowest[6]);
+  assert.ok(quickest.every((ms, i) => ms < slowest[i]));
+  assert.equal(quickest[11], 2400);
+  assert.equal(slowest[0], 9900);
 });
 
 test('skipping a turn hands it to the rival with a new wind, and a throw then goes the rival\'s way', () => {
@@ -319,7 +322,7 @@ test('a finished match cannot skip a turn', () => {
 });
 
 test('every cheer starts and ends at rest, and the pick covers them all', async () => {
-  const { CHEERS, pickCheer, paintCheer } = await import('../games/lob/cheer.js');
+  const { CHEERS, pickCheer, paintCheer } = await import('../games/lob/pressure.js');
   assert.deepEqual(new Set(Array.from({ length: 30 }, (_, i) => pickCheer(() => i / 30))), new Set(CHEERS));
   const calls = [];
   let strokes = 0;
