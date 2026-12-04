@@ -25,6 +25,14 @@ export function skipTurn(match) {
   match.wind = rollWind(match.rand, match.windMax);
 }
 
+const QUIPS = ['Too slow!', 'Think fast!', 'Gotcha!', 'Tick tock.', 'Eyes up!', 'Heads up!'];
+
+/** A short dry line for when the rival throws while you were still aiming; never the same one twice in a row. */
+export function pickQuip(rand, last = '') {
+  const pool = QUIPS.filter((q) => q !== last);
+  return pool[Math.floor(rand() * pool.length)];
+}
+
 // ---------- A thrower's cheer ----------
 
 export const CHEER_MS = 900;
