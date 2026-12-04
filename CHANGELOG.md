@@ -6,6 +6,7 @@ All notable changes to this project are listed here, newest first. The format fo
 
 ### Added
 
+- Lob's throwers cheer when a bulb hits: a small hop, wave or both arms up, picked at random, under a second long and off with reduced motion.
 - Lob's rival keeps up the pressure in a solo run: if you take too long after its throw it throws again, after 9 seconds against the first rival and sooner with each next one (never under 4). No clock is shown, and a drag you have started is never cut off.
 - Lob's computer learns during a match: it reads more of the wind and steadies its hand with every throw, so it hits in a few throws instead of wandering. The wind is stronger (from 4 up to 12, was 2 up to 9), pushes an upright street as much as a wide one, and the bulbs carry a little further so a hit stays possible against the strongest headwind.
 - Easier ways back to the hall in every game: the arrow of the bar's back link is bigger, and Escape goes back on a computer. A run in progress asks "Leave this run?" first (a game that moves on its own waits meanwhile).

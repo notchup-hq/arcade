@@ -317,3 +317,17 @@ test('a finished match cannot skip a turn', () => {
   match.winner = 'left';
   assert.throws(() => skipTurn(match));
 });
+
+test('every cheer starts and ends at rest, and the pick covers them all', async () => {
+  const { CHEERS, pickCheer, paintCheer } = await import('../games/lob/cheer.js');
+  assert.deepEqual(new Set(Array.from({ length: 30 }, (_, i) => pickCheer(() => i / 30))), new Set(CHEERS));
+  const calls = [];
+  const ctx = new Proxy({}, { get: (_, name) => (...args) => { if (name === 'fillRect') calls.push(args); }, set: () => true });
+  for (const kind of CHEERS) {
+    for (const t of [0, 1]) {
+      calls.length = 0;
+      paintCheer(ctx, '#fff', wide.sides.left, kind, t);
+      assert.ok(Math.abs(calls[0][1] - wide.sides.left.roof) < 1e-9, `${kind} at ${t}`);
+    }
+  }
+});

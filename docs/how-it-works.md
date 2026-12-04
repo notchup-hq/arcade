@@ -77,6 +77,7 @@
 - Each rival has its own sign and its own stretch of street (`STREETS`: roof heights and the skyline) and its own chimney height. On an upright screen the rooftops are closer and taller, so the tall screen is used for higher arcs; the shape is chosen when a match starts.
 - The picture (`scene.js`) is the same city as notchup.fi in the arcade's colours: navy night, stars, two skylines with lit windows, billboards on steel frames. It is drawn on one canvas; the street is cached and copied. The camera is still, nothing shakes or flashes, the chimney's smoke drifts slowly (redrawn about 15 times a second, not at all in a hidden tab or with reduced motion), a hit is a soft ring and the rival's letters go dark. With `prefers-reduced-motion` a throw is shown at once instead of flying.
 - The street keeps its size all game: the status line is always two lines high (messages stay short enough), so a longer message never takes room from the picture and rescales it.
+- A hit makes its thrower cheer for under a second (`cheer.js`, only on the game's page, so the hall's demo does not load it): a hop, a wave or both arms up, picked at random. The figure starts and ends at rest, and with `prefers-reduced-motion` there is no cheer.
 - Win a match and the logo's gear turns four teeth and its arrow rises, as in Fuse Box.
 - Attract mode (`demo.js`) has two computer players trade throws by the real rules at a calm pace, then the logo notches up and this browser's top 5 shows.
 ## Patch Night
