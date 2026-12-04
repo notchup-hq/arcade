@@ -15,6 +15,7 @@ import {
   DEFAULT_ANGLE, DEFAULT_POWER, MAX_ANGLE, MAX_POWER, MIN_ANGLE, MIN_POWER, WINS,
   aimComputer, createMatch, guide, learn, loseRun, matchPoints, newMemory, newRun, rivalFor, shown, stageFor, takeTurn, winMatch,
 } from './rules.js';
+import { patienceFor, skipTurn } from './hurry.js';
 import { drawScene } from './scene.js';
 
 const BOARD = 'lob:solo';
@@ -23,6 +24,7 @@ const FLIGHT_SPEED = 1.3;  // path points (1/60 s each) per tick: a throw takes 
 const RING_MS = 350;       // the soft pop where a bulb hits
 const PAUSE_MS = 450;      // a beat after a miss
 const THINK_MS = 800;      // the computer's turn starts this long after yours ends
+const HOLD_MS = 1000;      // a drag in progress is never cut off; the rival looks again this much later
 const MIN_DRAG = 14;       // CSS px: a shorter drag is a tap, not a throw
 const REPEAT_DELAY = 350;
 const REPEAT_MS = 70;
@@ -64,6 +66,7 @@ let anim = null;         // the throw being shown: { flight, at, stage: 'flight'
 let trails = [];
 let primary = 'throw';   // what the big button does now: 'throw', 'next', 'again'
 let drag = null;
+let patience = 0;        // the timer that makes the rival throw again when you are slow
 let epoch = 0;           // bumped when a match is thrown away, so old timers do nothing
 let matches = 0;
 let smokeMs = 0;         // the smoke's clock; it stays at 0 for visitors who asked for less motion
@@ -171,6 +174,7 @@ function nudge(what, by) {
 
 function startMatch() {
   epoch++;
+  clearTimeout(patience);
   const portrait = ui.arena.clientWidth / ui.arena.clientHeight < 1.1;
   rival = twoPlayers ? { ...rivalFor(matches), sign: 'PLAYER 2', windMax: 5 } : rivalFor(run.level);
   stage = stageFor(rival.street, portrait, rival.stack);
@@ -211,6 +215,7 @@ function resultText(flight) {
 }
 
 function throwNow(angle, power) {
+  clearTimeout(patience);
   phase = 'fly';
   drag = null;
   const thrown = { angle, power, wind: match.wind };
@@ -236,6 +241,22 @@ function computerThrow(token) {
   if (token !== epoch) return;
   const shot = aimComputer({ stage, side: 'right', wind: match.wind, skill: rival.skill, memory: computer, rand: Math.random });
   throwNow(shot.angle, shot.power);
+}
+
+/** In a solo run the rival throws again when you take too long: no clock is shown, only the rival's next throw. */
+function waitForPlayer(token, ms = patienceFor(run.level)) {
+  patience = setTimeout(() => {
+    if (token !== epoch || phase !== 'aim') return;
+    if (drag?.aimed) {
+      waitForPlayer(token, HOLD_MS);
+      return;
+    }
+    skipTurn(match);
+    phase = 'wait';
+    showAll();
+    say('Too slow! The rival throws again.');
+    setTimeout(() => computerThrow(token), THINK_MS);
+  }, ms);
 }
 
 const loop = createLoop({
@@ -282,6 +303,7 @@ function finishThrow() {
   } else {
     phase = 'aim';
     showAll();
+    if (!twoPlayers && flight.side === 'right') waitForPlayer(epoch);
   }
 }
 

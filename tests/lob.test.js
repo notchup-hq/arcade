@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { patienceFor, skipTurn } from '../games/lob/hurry.js';
 import {
   MAX_ANGLE, MAX_POWER, MAX_WIND, MIN_ANGLE, MIN_POWER, STREETS, WINS, aimComputer, carry, createMatch, fly, guide, learn, loseRun, matchPoints, newMemory, newRun,
   rivalFor, rollWind, seeded, shown, solvePower, stageFor, takeTurn, winMatch,
@@ -289,4 +290,30 @@ test('while a throw is in the air, its hit and its new wind are not shown yet', 
   assert.deepEqual(shown(match, flight, false), { hits: { left: 0, right: 0 }, wind: thrownIn });
   assert.deepEqual(shown(match, flight, true).hits, { left: 0, right: 1 });
   assert.deepEqual(shown(match, null, false), { hits: match.hits, wind: match.wind });
+});
+
+test('a rival loses patience sooner with each level, but never below four seconds', () => {
+  const waits = Array.from({ length: 12 }, (_, level) => patienceFor(level));
+  for (let i = 1; i < waits.length; i++) assert.ok(waits[i] <= waits[i - 1]);
+  assert.ok(waits[0] > waits[6]);
+  assert.equal(waits[11], 4000);
+});
+
+test('skipping a turn hands it to the rival with a new wind, and a throw then goes the rival\'s way', () => {
+  const match = createMatch({ stage: wide, windMax: 8, rand: seeded(5) });
+  takeTurn(match, 50, 60);
+  takeTurn(match, 50, 60);
+  assert.equal(match.turn, 'left');
+  skipTurn(match);
+  assert.equal(match.turn, 'right');
+  assert.ok(Math.abs(match.wind) <= 8);
+  const flight = takeTurn(match, 50, 60);
+  assert.equal(flight.side, 'right');
+  assert.deepEqual(match.throws, { left: 1, right: 2 });
+});
+
+test('a finished match cannot skip a turn', () => {
+  const match = createMatch({ stage: wide, windMax: 0 });
+  match.winner = 'left';
+  assert.throws(() => skipTurn(match));
 });
