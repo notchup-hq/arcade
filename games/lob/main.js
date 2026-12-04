@@ -7,13 +7,14 @@ import { dialogOpen, wireDialogs } from '../../js/dialogs.js';
 import { createFame } from '../../js/fame.js';
 import { neonColours } from '../../js/attract.js';
 import { sharpCanvas } from '../../js/canvas.js';
+import { GRACE_MS, holdButton } from '../../js/grace.js';
 import { createLoop } from '../../js/loop.js';
 import { consoleLogo } from '../../js/logo.js';
 import { initSettings } from '../../js/settings.js';
 import { sfx } from '../../js/sound.js';
 import {
   DEFAULT_ANGLE, DEFAULT_POWER, MAX_ANGLE, MAX_POWER, MIN_ANGLE, MIN_POWER, WINS,
-  aimComputer, createMatch, fly, learn, newMemory, rivalFor, stageFor,
+  aimComputer, clamp, createMatch, fly, learn, newMemory, other, rivalFor, stageFor,
 } from './rules.js';
 import {
   CHEER_MS, angry, figures, guide, loseRun, matchPoints, newRun, newWave, pickCheer, pickQuip, tripMs, windAt, winMatch,
@@ -78,9 +79,7 @@ let againMode = 'again'; // what the button over the street does
 let matches = 0;
 
 const names = () => (twoPlayers ? { left: 'Player 1', right: 'Player 2' } : { left: 'You', right: rival.sign });
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const say = (text) => { ui.status.textContent = text; };
-const other = (side) => (side === 'left' ? 'right' : 'left');
 const windNow = (ms = clock) => windAt(match.wave, match.windMax, ms / 1000);
 const aimSide = () => (twoPlayers ? match.turn : 'left');
 const airborne = (side) => flights.some((f) => f.flight.side === side);
@@ -102,13 +101,10 @@ function render() {
     hits: match.hits,
     wind: windNow(),
     rival,
-    holding: null,
     target: other(aimSide()),
     smoke: still.matches ? 0 : clock,
     trails,
     guide: canAim() ? guide(stage, aimSide(), a.angle, a.power, Math.round(windNow())) : null,
-    bulb: null,
-    pop: null,
     figures: (cx, c, st) => figures(cx, c, st, {
       trip,
       cheers,
@@ -257,14 +253,17 @@ function rivalThrow() {
   showAll();
 }
 
-/** A bulb lands: a hit counts at once and its thrower cheers (the rival, hit, curses). */
+/** A bulb lands: a hit counts at once; its thrower cheers, the rival hit curses. */
 function land(f) {
   const { flight } = f;
   (flight.hit ? sfx.pop : sfx.thud)();
   if (flight.hit) {
     const victim = other(flight.side);
     match.hits[victim] += 1;
-    if (match.hits[victim] >= WINS && !match.winner) match.winner = flight.side;
+    if (match.hits[victim] >= WINS && !match.winner) {
+      match.winner = flight.side;
+      f.wins = true;
+    }
     if (!still.matches) {
       cheers = [{ side: flight.side, kind: pickCheer(Math.random), ms: 0 }];
       if (!twoPlayers && flight.side === 'left') cheers.push({ side: 'right', ...angry(Math.random), ms: 0 }); // you only cheer
@@ -273,13 +272,13 @@ function land(f) {
   if (flight.side === 'right' && !twoPlayers) learn(computer, stage, 'right', f.thrown, flight);
 }
 
-/** A bulb is told: its result goes on the status line (and the turn passes in a two-player match). */
+/** A bulb is told: its result goes on the status line. */
 function settle(f) {
   const { flight } = f;
   flights = flights.filter((x) => x !== f);
   trails = [{ path: flight.path, alpha: 0.35 }, ...trails.slice(0, 1).map((t) => ({ ...t, alpha: 0.15 }))];
   if (match.winner) {
-    endMatch();
+    if (f.wins) endMatch(); // after its ring
     return;
   }
   if (twoPlayers) match.turn = other(match.turn);
@@ -288,7 +287,12 @@ function settle(f) {
 }
 
 function advance(f) {
+  if (phase !== 'play') return;
   if (f.stage === 'flight') {
+    if (match.winner) {
+      flights = flights.filter((x) => x !== f);
+      return;
+    }
     f.at += FLIGHT_SPEED;
     if (f.at >= f.flight.path.length - 1) {
       f.stage = 'ring';
@@ -296,7 +300,7 @@ function advance(f) {
     }
   } else {
     f.timer += TICK;
-    if (f.timer >= (f.flight.hit ? RING_MS : PAUSE_MS) || match.winner) settle(f);
+    if (f.timer >= (f.flight.hit ? RING_MS : PAUSE_MS)) settle(f);
   }
 }
 
@@ -308,7 +312,7 @@ const loop = createLoop({
     flights.slice().forEach(advance);
     cheers.forEach((c) => { c.ms += TICK; });
     cheers = cheers.filter((c) => c.ms < CHEER_MS);
-    if (trip && phase === 'play' && !match.winner && (trip.ms += TICK) >= trip.total && !airborne('right')) rivalThrow();
+    if (trip && !match.winner && (trip.ms += TICK) >= trip.total && !airborne('right')) rivalThrow();
   },
   draw() {
     const moving = flights.length > 0 || cheers.length > 0 || (trip && !still.matches);
@@ -326,6 +330,7 @@ async function endMatch() {
     againMode = mode;
     ui.again.textContent = label;
     ui.again.hidden = false;
+    holdButton(ui.again); // you are often still tapping when a match ends
   };
   if (twoPlayers) {
     badge.notchUp();
@@ -333,7 +338,6 @@ async function endMatch() {
     showAll();
     say(`${names()[winner]} wins with ${match.throws[winner]} throws!`);
     offer('again', 'Play again');
-    ui.again.focus();
     return;
   }
   if (winner === 'left') {
@@ -344,7 +348,6 @@ async function endMatch() {
     showAll();
     say(`${rival.sign} is out! +${points}. Score ${run.score}. Notch up!`);
     offer('next', 'Next rival');
-    ui.again.focus();
     return;
   }
   loseRun(run);
@@ -353,11 +356,15 @@ async function endMatch() {
   showAll();
   say(`Your billboard is out. Run over: ${run.beaten} ${run.beaten === 1 ? 'rival' : 'rivals'} beaten, ${run.score} points.`);
   offer('again', 'New run');
-  if (!(await fame.offer({ value: run.score, shown: `${run.score} points`, extra: { rivals: run.beaten } }))) ui.again.focus();
+  await fame.offer({ value: run.score, shown: `${run.score} points`, extra: { rivals: run.beaten }, grace: GRACE_MS });
 }
 
 ui.go.addEventListener('click', doThrow);
-ui.again.addEventListener('click', () => (againMode === 'next' ? startMatch() : startFresh()));
+ui.again.addEventListener('click', () => {
+  if (againMode === 'next') startMatch();
+  else startFresh();
+  ui.go.focus();
+});
 
 ui.players.addEventListener('click', () => {
   twoPlayers = !twoPlayers;
