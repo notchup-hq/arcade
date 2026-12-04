@@ -15,7 +15,7 @@ import {
   DEFAULT_ANGLE, DEFAULT_POWER, MAX_ANGLE, MAX_POWER, MIN_ANGLE, MIN_POWER, WINS,
   aimComputer, createMatch, guide, learn, loseRun, matchPoints, newMemory, newRun, rivalFor, shown, stageFor, takeTurn, winMatch,
 } from './rules.js';
-import { CHEER_MS, paintBox, paintCheer, paintWalker, pickCheer, skipTurn, tripMs } from './pressure.js';
+import { CHEER_MS, paintBox, paintCheer, paintWalker, pickCheer, pickQuip, skipTurn, tripMs } from './pressure.js';
 import { drawScene, thrower } from './scene.js';
 
 const BOARD = 'lob:solo';
@@ -66,6 +66,8 @@ let trails = [];
 let primary = 'throw';   // what the big button does now: 'throw', 'next', 'again'
 let drag = null;
 let cheer = null;        // a thrower celebrating a hit: { side, kind, ms }
+let lastQuip = '';
+let quip = '';           // what the rival says when it throws while you were still aiming, until its throw is told
 let trip = null;        // the rival going to its bulb box for the next lamp: { ms, total, still?, rivalNext? } (solo only)
 let epoch = 0;           // bumped when a match is thrown away, so old timers do nothing
 let matches = 0;
@@ -185,6 +187,7 @@ function startMatch() {
   epoch++;
   trip = null;
   tripLoop.stop();
+  quip = '';
   cheer = null;
   cheerLoop.stop();
   const portrait = ui.arena.clientWidth / ui.arena.clientHeight < 1.1;
@@ -279,7 +282,9 @@ function hurryNow() {
   drag = null;
   phase = 'wait';
   showAll();
-  say('Too slow! The rival throws again.');
+  lastQuip = pickQuip(Math.random, lastQuip);
+  quip = lastQuip;
+  say(quip);
   throwWhenBack();
 }
 
@@ -342,6 +347,8 @@ function finishThrow() {
   anim = null;
   trails = [{ path: flight.path, alpha: 0.35 }, ...trails.slice(0, 1).map((t) => ({ ...t, alpha: 0.15 }))];
   if (flight.side === 'right' && !twoPlayers) learn(computer, stage, 'right', thrown, flight);
+  const spoken = quip;
+  quip = '';
   if (match.winner) {
     endMatch();
     return;
@@ -350,8 +357,9 @@ function finishThrow() {
   phase = 'wait';
   showAll();
   const next = match.turn;
-  const turnText = twoPlayers ? `${names()[next]}: your throw.` : next === 'left' ? 'Your throw.' : '';
-  say(`${text} ${turnText}`);
+  // With a quip the line is the quip and the result: "Your throw." is left out so it never runs to a third line.
+  const turnText = twoPlayers ? `${names()[next]}: your throw.` : next === 'left' && !spoken ? 'Your throw.' : '';
+  say(`${spoken} ${text} ${turnText}`.trim());
   if (!twoPlayers && next === 'right') {
     throwWhenBack();
   } else {

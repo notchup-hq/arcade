@@ -337,3 +337,10 @@ test('every cheer starts and ends at rest, and the pick covers them all', async 
     }
   }
 });
+
+test('a quip is picked at random and never repeats the last one', async () => {
+  const { pickQuip } = await import('../games/lob/pressure.js');
+  const all = new Set(Array.from({ length: 40 }, (_, i) => pickQuip(() => i / 40)));
+  assert.equal(all.size, 6);
+  for (const last of all) for (const r of [0, 0.5, 0.99]) assert.notEqual(pickQuip(() => r, last), last);
+});

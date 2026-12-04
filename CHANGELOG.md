@@ -7,6 +7,7 @@ All notable changes to this project are listed here, newest first. The format fo
 ### Added
 
 - Lob's rival has a bulb box on its roof: after each throw it walks over, fetches the next lamp (a random time each round, about 5 to 10 seconds for the first rival and quicker for later ones) and throws when it is back, whether or not you have thrown. No clock is shown.
+- When Lob's rival throws while you were still aiming, a short dry line ("Too slow!", "Think fast!", "Gotcha!" and a few more) opens the status line.
 - Lob's throwers cheer when a bulb hits: a small hop, wave or both arms up, picked at random, under a second long and off with reduced motion.
 - Lob's computer learns during a match: it reads more of the wind and steadies its hand with every throw, so it hits in a few throws instead of wandering. The wind is stronger (from 4 up to 12, was 2 up to 9), pushes an upright street as much as a wide one, and the bulbs carry a little further so a hit stays possible against the strongest headwind.
 - Easier ways back to the hall in every game: the arrow of the bar's back link is bigger, and Escape goes back on a computer. A run in progress asks "Leave this run?" first (a game that moves on its own waits meanwhile).
