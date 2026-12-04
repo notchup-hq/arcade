@@ -7,7 +7,8 @@ All notable changes to this project are listed here, newest first. The format fo
 ### Added
 
 - Lob has no turns in a solo run: throw whenever you like, one bulb at a time. The rival has a bulb box on its roof, walks over after each throw to fetch the next lamp (a random 5 to 10 seconds for the first rival, quicker for later ones) and throws when it is back, whether or not you are ready. No clock is shown. Two players on one device still take turns.
-- Lob's wind never stops drifting, even while a bulb is in the air, in smooth swells that differ from match to match; the readout and the chimney's smoke follow it.
+- Lob's wind never stops moving, even while a bulb is in the air: it holds a strength for a while, then glides smoothly to the next, differently every match; the readout and the chimney's smoke follow it.
+- In Lob a bulb that hits a thrower bonks: it stops there, nobody is hurt, the hitter cheers and a bonked rival curses.
 - When Lob's rival throws while you were still aiming, a short dry line ("Too slow!", "Think fast!", "Gotcha!" and two more) opens the status line.
 - Lob's throwers cheer when a bulb hits: a small hop, wave or both arms up, picked at random, under a second long and off with reduced motion. The rival, when you hit it, shakes a fist and sputters comic swearing in symbols; you only cheer.
 - At the end of a Lob match the next step (Next rival, New run, Play again) is a button over the street, and the moon sits a little off centre.

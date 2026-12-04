@@ -17,7 +17,7 @@ import {
   aimComputer, clamp, createMatch, fly, learn, newMemory, other, rivalFor, stageFor,
 } from './rules.js';
 import {
-  CHEER_MS, angry, figures, guide, loseRun, matchPoints, newRun, newWave, pickCheer, pickQuip, tripMs, windAt, winMatch,
+  CHEER_MS, angry, bonks, figures, guide, loseRun, matchPoints, newRun, newWave, pickCheer, pickQuip, tripMs, walker, windAt, winMatch,
 } from './solo.js';
 import { drawScene } from './scene.js';
 
@@ -75,8 +75,6 @@ let clock = 0;           // ms since the match began; the wind follows it
 let lastAim = 0;         // when you last touched the aim
 let lastQuip = '';
 let shownWind = null;    // the wind number on the page
-let againMode = 'again'; // what the button over the street does
-let matches = 0;
 
 const names = () => (twoPlayers ? { left: 'Player 1', right: 'Player 2' } : { left: 'You', right: rival.sign });
 const say = (text) => { ui.status.textContent = text; };
@@ -95,7 +93,7 @@ function render() {
   const ctx = sharpCanvas(ui.canvas, w, h);
   const a = aim[aimSide()];
   const flying = flights.filter((f) => f.stage === 'flight' && !still.matches);
-  const pops = flights.filter((f) => f.stage === 'ring' && f.flight.hit);
+  const pops = flights.filter((f) => f.stage === 'ring' && f.flight.pop);
   drawScene(ctx, w, h, colours, {
     stage,
     hits: match.hits,
@@ -177,7 +175,7 @@ function nudge(what, by) {
 
 function startMatch() {
   const portrait = ui.arena.clientWidth / ui.arena.clientHeight < 1.1;
-  rival = twoPlayers ? { ...rivalFor(matches), sign: 'PLAYER 2', windMax: 5 } : rivalFor(run.level);
+  rival = twoPlayers ? { ...rivalFor(0), sign: 'PLAYER 2', windMax: 5 } : rivalFor(run.level);
   stage = stageFor(rival.street, portrait, rival.stack);
   match = createMatch({ stage, windMax: rival.windMax });
   match.wave = newWave(Math.random);
@@ -189,7 +187,6 @@ function startMatch() {
   clock = 0;
   trip = twoPlayers ? null : { ms: 0, total: tripMs(run.level, Math.random) };
   phase = 'play';
-  matches++;
   badge.reset();
   ui.again.hidden = true;
   showAll();
@@ -200,7 +197,6 @@ function startMatch() {
 function startFresh() {
   run = newRun();
   fame.startRun();
-  matches = 0;
   startMatch();
 }
 
@@ -217,13 +213,24 @@ function resultText(flight) {
     return flight.side === 'left' ? `Hit! ${rival.sign} can take ${more} more.` : `Your billboard took a hit, ${more} more and it is out.`;
   }
   const subject = twoPlayers ? `${n[flight.side]}'s bulb` : flight.side === 'left' ? 'Your bulb' : "The rival's bulb";
-  return `${subject} ${whereText(flight.where)}.`;
+  const who = twoPlayers ? n[victim] : flight.side === 'left' ? 'the rival' : 'you';
+  return `${subject} ${flight.where === 'bonk' ? `bonked ${who}` : whereText(flight.where)}.`;
 }
+
+/** Where the thrower on `side` stands now (the rival may be walking). */
+const figure = (side) => (side === 'right' && trip && !still.matches ? walker(stage, clamp(trip.ms / trip.total, 0, 1)).side : stage.sides[side]);
 
 /** A bulb leaves `side`'s roof, in the wind of each moment of its flight. */
 function launch(side, angle, power, read) {
   const start = clock;
   const flight = { ...fly(stage, side, angle, power, (s) => windNow(start + (s * 1000) / FLIGHT_SPEED)), side };
+  // A bulb through the other thrower (as they stand now) stops there, unless it would have hit the sign.
+  const at = flight.hit ? -1 : flight.path.findIndex((p) => bonks(p, figure(other(side))));
+  if (at > 0) {
+    flight.path.length = at + 1;
+    Object.assign(flight, { where: 'bonk', landing: { x: flight.path[at][0], y: flight.path[at][1] } });
+  }
+  flight.pop = flight.hit || at > 0; // a hit on a sign or a thrower rings and gets a cheer
   match.throws[side] += 1;
   const f = { flight, thrown: { angle, power, wind: read }, quip: '', at: still.matches ? flight.path.length : 0, stage: 'flight', timer: 0 };
   flights.push(f);
@@ -239,9 +246,9 @@ function doThrow() {
   showAll();
 }
 
-/** The rival is back with a lamp and throws, with a quip if you were still aiming. */
+/** The rival is back with a lamp and throws. */
 function rivalThrow() {
-  const read = Math.round(windNow(clock + 1000)); // it reads the wind a second ahead
+  const read = Math.round(windNow(clock + 1000)); // it reads a second ahead
   const shot = aimComputer({ stage, side: 'right', wind: read, skill: rival.skill, memory: computer, rand: Math.random });
   const f = launch('right', shot.angle, shot.power, read);
   trip = { ms: 0, total: tripMs(run.level, Math.random) };
@@ -253,21 +260,21 @@ function rivalThrow() {
   showAll();
 }
 
-/** A bulb lands: a hit counts at once; its thrower cheers, the rival hit curses. */
+/** A bulb lands: a hit counts at once and rings. */
 function land(f) {
   const { flight } = f;
-  (flight.hit ? sfx.pop : sfx.thud)();
+  const victim = other(flight.side);
+  (flight.pop ? sfx.pop : sfx.thud)();
   if (flight.hit) {
-    const victim = other(flight.side);
     match.hits[victim] += 1;
     if (match.hits[victim] >= WINS && !match.winner) {
       match.winner = flight.side;
       f.wins = true;
     }
-    if (!still.matches) {
-      cheers = [{ side: flight.side, kind: pickCheer(Math.random), ms: 0 }];
-      if (!twoPlayers && flight.side === 'left') cheers.push({ side: 'right', ...angry(Math.random), ms: 0 }); // you only cheer
-    }
+  }
+  if (flight.pop && !still.matches) {
+    cheers = [{ side: flight.side, kind: pickCheer(Math.random), ms: 0 }];
+    if (!twoPlayers && flight.side === 'left') cheers.push({ side: 'right', ...angry(Math.random), ms: 0 }); // you only cheer
   }
   if (flight.side === 'right' && !twoPlayers) learn(computer, stage, 'right', f.thrown, flight);
 }
@@ -278,7 +285,7 @@ function settle(f) {
   flights = flights.filter((x) => x !== f);
   trails = [{ path: flight.path, alpha: 0.35 }, ...trails.slice(0, 1).map((t) => ({ ...t, alpha: 0.15 }))];
   if (match.winner) {
-    if (f.wins) endMatch(); // after its ring
+    if (f.wins) endMatch();
     return;
   }
   if (twoPlayers) match.turn = other(match.turn);
@@ -294,7 +301,8 @@ function advance(f) {
       return;
     }
     f.at += FLIGHT_SPEED;
-    if (f.at >= f.flight.path.length - 1) {
+    const { flight } = f;
+    if (f.at >= flight.path.length - 1) {
       f.stage = 'ring';
       land(f);
     }
@@ -326,8 +334,7 @@ async function endMatch() {
   flights = [];
   trip = null;
   const winner = match.winner;
-  const offer = (mode, label) => {
-    againMode = mode;
+  const offer = (label) => {
     ui.again.textContent = label;
     ui.again.hidden = false;
     holdButton(ui.again); // you are often still tapping when a match ends
@@ -337,7 +344,7 @@ async function endMatch() {
     sfx.win();
     showAll();
     say(`${names()[winner]} wins with ${match.throws[winner]} throws!`);
-    offer('again', 'Play again');
+    offer('Play again');
     return;
   }
   if (winner === 'left') {
@@ -347,7 +354,7 @@ async function endMatch() {
     sfx.fanfare();
     showAll();
     say(`${rival.sign} is out! +${points}. Score ${run.score}. Notch up!`);
-    offer('next', 'Next rival');
+    offer('Next rival');
     return;
   }
   loseRun(run);
@@ -355,13 +362,13 @@ async function endMatch() {
   sfx.spark();
   showAll();
   say(`Your billboard is out. Run over: ${run.beaten} ${run.beaten === 1 ? 'rival' : 'rivals'} beaten, ${run.score} points.`);
-  offer('again', 'New run');
+  offer('New run');
   await fame.offer({ value: run.score, shown: `${run.score} points`, extra: { rivals: run.beaten }, grace: GRACE_MS });
 }
 
 ui.go.addEventListener('click', doThrow);
 ui.again.addEventListener('click', () => {
-  if (againMode === 'next') startMatch();
+  if (!twoPlayers && !run.over) startMatch();
   else startFresh();
   ui.go.focus();
 });
