@@ -1,6 +1,5 @@
 // Lob's picture, drawn on a canvas by the page and by the hall's demo: a night street seen from one
-// rooftop to the other, in the style of the city on notchup.fi (navy night, building shapes, lit
-// windows, billboards on steel frames). The camera never moves and nothing here flashes or shakes:
+// rooftop to the other, in the style of the city on notchup.fi. The camera never moves and nothing here flashes or shakes:
 // the only motion is the bulb in flight and a soft ring where it hits.
 //
 // The street itself never changes during a match, so it is drawn once into an off-screen canvas and
@@ -268,7 +267,7 @@ function dotted(ctx, path, colour, alpha, width) {
 /**
  * Draw one frame. `view`: stage, hits {left, right}, wind, rival {sign, colour}, holding (the side with a
  * bulb in hand, or null), target (the side whose sign is being aimed at), trails [{ path, alpha }] (the last throws, faint), guide (the start of the arc
- * being aimed, or null), smoke (ms, 0 for still), bulb ([x, y] in flight, or null) and pop ({ x, y, t } with t from 0 to 1).
+ * being aimed, or null), cheer ({ side, paint }, or null), smoke (ms, 0 for still), bulb ([x, y] in flight, or null) and pop ({ x, y, t } with t from 0 to 1).
  */
 export function drawScene(ctx, w, h, c, view) {
   const { stage } = view;
@@ -283,8 +282,11 @@ export function drawScene(ctx, w, h, c, view) {
   ownSign(ctx, c, left.board, left.roof, view.hits.left);
   rivalSign(ctx, c, right.board, right.roof, view.hits.right, view.rival.sign, view.rival.colour);
   brackets(ctx, c, stage.sides[view.target].board);
-  thrower(ctx, c, left, 'cyan', view.holding === 'left');
-  thrower(ctx, c, right, 'magenta', view.holding === 'right');
+  const { cheer } = view;
+  for (const [side, colour] of [['left', 'cyan'], ['right', 'magenta']]) {
+    if (cheer?.side === side) cheer.paint(ctx, c[colour], stage.sides[side]);
+    else thrower(ctx, c, stage.sides[side], colour, view.holding === side);
+  }
 
   for (const t of view.trails) dotted(ctx, t.path, c.gold, t.alpha, 0.55);
   if (view.guide) {
@@ -324,7 +326,7 @@ export function drawScene(ctx, w, h, c, view) {
   ctx.restore();
 }
 
-/** A line of big text over the picture, for the demo and for results. */
+/** A line of big text over the picture. */
 export function banner(ctx, w, h, c, str, colour = 'gold') {
   ctx.fillStyle = 'rgb(5 10 20 / 0.72)';
   ctx.fillRect(0, h * 0.38, w, h * 0.24);

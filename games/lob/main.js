@@ -15,6 +15,7 @@ import {
   DEFAULT_ANGLE, DEFAULT_POWER, MAX_ANGLE, MAX_POWER, MIN_ANGLE, MIN_POWER, WINS,
   aimComputer, createMatch, guide, learn, loseRun, matchPoints, newMemory, newRun, rivalFor, shown, stageFor, takeTurn, winMatch,
 } from './rules.js';
+import { CHEER_MS, paintCheer, pickCheer } from './cheer.js';
 import { patienceFor, skipTurn } from './hurry.js';
 import { drawScene } from './scene.js';
 
@@ -66,6 +67,7 @@ let anim = null;         // the throw being shown: { flight, at, stage: 'flight'
 let trails = [];
 let primary = 'throw';   // what the big button does now: 'throw', 'next', 'again'
 let drag = null;
+let cheer = null;        // a thrower celebrating a hit: { side, kind, ms }
 let patience = 0;        // the timer that makes the rival throw again when you are slow
 let epoch = 0;           // bumped when a match is thrown away, so old timers do nothing
 let matches = 0;
@@ -101,6 +103,7 @@ function render() {
     rival,
     holding: phase === 'aim' && !match.winner ? match.turn : null,
     target: (anim ? anim.flight.side : match.turn) === 'left' ? 'right' : 'left',
+    cheer: cheer && { side: cheer.side, paint: (ctx, colour, side) => paintCheer(ctx, colour, side, cheer.kind, cheer.ms / CHEER_MS) },
     smoke: smokeMs,
     trails,
     guide: myTurn() ? guide(stage, match.turn, a.angle, a.power, match.wind) : null,
@@ -175,6 +178,8 @@ function nudge(what, by) {
 function startMatch() {
   epoch++;
   clearTimeout(patience);
+  cheer = null;
+  cheerLoop.stop();
   const portrait = ui.arena.clientWidth / ui.arena.clientHeight < 1.1;
   rival = twoPlayers ? { ...rivalFor(matches), sign: 'PLAYER 2', windMax: 5 } : rivalFor(run.level);
   stage = stageFor(rival.street, portrait, rival.stack);
@@ -268,6 +273,7 @@ const loop = createLoop({
         anim.stage = 'ring';
         anim.timer = 0;
         (anim.flight.hit ? sfx.pop : sfx.thud)();
+        if (anim.flight.hit) startCheer(anim.flight.side);
       }
     } else {
       anim.timer += dt;
@@ -276,6 +282,22 @@ const loop = createLoop({
   },
   draw: render,
 });
+
+// A hit makes its thrower hop, wave or throw both arms up for under a second; not at all with reduced motion.
+const cheerLoop = createLoop({
+  step(dt) {
+    if (!cheer) return; // the loop may tick once more after it was stopped
+    cheer.ms += dt;
+    if (cheer.ms >= CHEER_MS) { cheer = null; cheerLoop.stop(); }
+  },
+  draw: render,
+});
+
+function startCheer(side) {
+  if (still.matches) return;
+  cheer = { side, kind: pickCheer(Math.random), ms: 0 };
+  cheerLoop.start();
+}
 
 // The smoke drifts slowly: redrawn about 15 times a second, and not at all in a hidden tab or with reduced motion.
 const smokeLoop = createLoop({ step: (dt) => { smokeMs += dt; }, draw: render, dt: 1000 / 15 });
