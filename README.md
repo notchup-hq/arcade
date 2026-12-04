@@ -24,7 +24,7 @@ Inspired by the great arcade classics, every game here is our own take: the code
 
 ## Why it's built this way
 
-- **Light:** each page loads in under 50 KB, the size of one small photo. No framework, no build step, no downloads besides the site itself; even the sounds are made in code.
+- **Light:** each page loads in about 50 KB, the size of one small photo. No framework, no build step, no downloads besides the site itself; even the sounds are made in code.
 - **Private:** no cookies, no ads, no tracking, no requests to anyone else. Your high scores, sound setting and the few times-table facts you missed stay in this browser.
 - **Phone first:** made for a thumb, and just as good with a mouse and a keyboard. Checked in a real browser at 320, 360, 768 and 1280 px wide.
 

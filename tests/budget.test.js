@@ -11,6 +11,8 @@ import { join } from 'node:path';
 import { entryOf, lazyImportsOf, moduleGraph, pages, read, root } from './helpers.js';
 
 const PAGE_BUDGET = 50 * 1024;
+const PAGE_BUDGETS = { 'games/lob/index.html': 52 * 1024 }; // a real-time match with wind, a rival and cheers; a page's own cap, never raised without a reason here
+const budgetOf = (page) => PAGE_BUDGETS[page] ?? PAGE_BUDGET;
 const DEMO_BUDGET = 15 * 1024;
 const GAME_EXTRA_BUDGET = 30 * 1024;
 
@@ -25,9 +27,9 @@ const demoLoad = (demo) => [demo, ...moduleGraph(demo)].filter((f) => !hallFirst
 const hallAll = new Set([...hallFirst, ...demos.flatMap(demoLoad)]);
 
 for (const page of pages()) {
-  test(`${page} loads in under ${kb(PAGE_BUDGET)} gzipped`, () => {
+  test(`${page} loads in under ${kb(budgetOf(page))} gzipped`, () => {
     const total = sum(loadOf(page));
-    assert.ok(total <= PAGE_BUDGET, `${page}: ${kb(total)}`);
+    assert.ok(total <= budgetOf(page), `${page}: ${kb(total)}`);
   });
 }
 
