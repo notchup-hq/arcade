@@ -18,6 +18,7 @@
   <meta property="og:locale" content="en">
   <link rel="stylesheet" href="../../styles.css">
   <!-- Every module main.js pulls in, fetched at once (./dev sync writes the list, tests/preload.test.js checks it). -->
+  <link rel="modulepreload" href="hurry.js">
   <link rel="modulepreload" href="rules.js">
   <link rel="modulepreload" href="scene.js">
   <link rel="modulepreload" href="../../js/attract.js">
@@ -90,7 +91,7 @@
         <li>Drag back from your roof and let go. Pulling further throws harder, pulling lower throws higher, and a high lob clears the chimney.</li>
         <li>Or use − and + for the angle and the power, then press Throw.</li>
         <li>On a keyboard: up and down for the angle, left and right for the power, Space to throw.</li>
-        <li>Solo is a run: beat one rival after another. Each aims a little better, with a little more wind. The run ends on your first loss. Beat a rival in fewer throws for a bonus.</li>
+        <li>Solo is a run: beat one rival after another. Each aims a little better, with a little more wind. The rival does not wait for ever: if you take too long it throws again, sooner with each rival. The run ends on your first loss. Beat a rival in fewer throws for a bonus.</li>
         <li>Two players share one device and take turns. It has no scores.</li>
       </ul>
       <p class="credit">Lob is made by <a href="https://www.notchup.fi">Notchup</a>. No ads, no cookies, no tracking. <span class="version">v0.3.0</span></p>
