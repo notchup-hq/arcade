@@ -1,8 +1,8 @@
 // The hall of fame, the same in every game: the table (place, initials, the score, the columns only
 // that game counts, the date) and what happens when a run ends (a top 5 score asks for initials, is
-// saved, and the table opens with it marked). All time, This week and Friends tables per board, always
-// opening on All time. The table's rules (top 5, initials) live in js/scores.js; a game only names
-// its board, its columns and its words. js/rivals.js cheers each saved friend a run passes.
+// saved, and the table opens with it marked). All time, This week, Friends per board.
+// The rules live in js/scores.js; a game only names its board, columns and words. js/rivals.js cheers each
+// saved friend a run passes.
 
 import { askInitials } from './initials.js';
 import { memory } from './memory.js';
@@ -40,23 +40,21 @@ function row(tag, cells, attrs = {}) {
  * Fill `table` with `entries`, best first. `score` is { head, cell } for the score column; each of
  * `columns` is { key, head, cell } for one of the entries' `extra` numbers (a dash when missing).
  * The row at `fresh` is marked new. There are always MAX_ENTRIES rows, so the height never depends
- * on the data. With `pick`, each row's initials are a button (`data-k` its index); `picked` is selected.
+ * on the data. Each row's initials are a button (`data-k`) that picks it; `picked` is selected.
  */
-export function renderFame(table, entries, { score, columns = [], fresh = -1, pick = false, picked = -1 }) {
+export function renderFame(table, entries, { score, columns = [], fresh = -1, picked = -1 }) {
   const heads = ['#', 'Who', score.head, ...columns.map((c) => c.head), 'Date'];
   table.tHead.replaceChildren(row('th', heads, { scope: 'col' }));
   const rows = entries.map((e, k) => {
     const extra = columns.map((c) => (Number.isFinite(e.extra?.[c.key]) ? c.cell(e.extra[c.key]) : '–'));
     const tr = row('td', [String(k + 1), e.initials, score.cell(e.value), ...extra, dateCell(e.date)]);
     if (k === fresh) tr.className = 'new';
-    if (pick) {
-      tr.dataset.k = String(k);
-      const who = button(e.initials);
-      who.className = 'pick';
-      who.setAttribute('aria-pressed', String(k === picked));
-      tr.cells[1].replaceChildren(who);
-      if (k === picked) tr.classList.add('picked');
-    }
+    tr.dataset.k = String(k);
+    const who = button(e.initials);
+    who.className = 'pick';
+    who.setAttribute('aria-pressed', String(k === picked));
+    tr.cells[1].replaceChildren(who);
+    tr.classList.toggle('picked', k === picked);
     return tr;
   });
   for (let k = rows.length; k < MAX_ENTRIES; k++) {
@@ -115,7 +113,7 @@ export function createFame({ dialog, table, caption, initials, board, order, lab
     shared.textContent = result === 'failed' ? 'Could not make a QR code. Try again.' : '';
   }
   dialog.querySelector('.actions')?.prepend(share, qr);
-  dialog.querySelector('.credit')?.after(shared);
+  table.after(shared);
 
   // A link to this level greets at load.
   if (location.hash.startsWith('#c=')) {
@@ -139,6 +137,7 @@ export function createFame({ dialog, table, caption, initials, board, order, lab
   // Friends: tap a row, then Delete; Compare adds how far ahead (+) or behind (-) you are; Clear asks twice.
   let compare = false;
   let list = [];
+  let shown = [];
   let picked = -1;
   let armed = false;
   const compareButton = button('Compare', () => { compare = !compare; render(); });
@@ -167,7 +166,7 @@ export function createFame({ dialog, table, caption, initials, board, order, lab
   table.after(tools);
   table.tBodies[0].addEventListener('click', (e) => {
     const k = e.target.closest('tr[data-k]')?.dataset.k;
-    if (k === undefined || view !== 'challengers') return;
+    if (k === undefined) return;
     picked = picked === Number(k) ? -1 : Number(k);
     render();
     table.tBodies[0].rows[Number(k)].querySelector('.pick').focus(); // the rows were drawn again
@@ -176,6 +175,7 @@ export function createFame({ dialog, table, caption, initials, board, order, lab
 
   /** Draw the table for the current level; `fresh` is the new row to mark, `show` switches the view. */
   function render(fresh = -1, show = view) {
+    if (show !== view) picked = -1;
     view = show;
     if (caption && label) caption.textContent = label();
     armed = false;
@@ -183,20 +183,22 @@ export function createFame({ dialog, table, caption, initials, board, order, lab
     if (view === 'challengers') {
       list = memory.challengers(board(), order);
       const mine = memory.scores(board(), order)[0]?.value;
-      const shown = list.map((e) => ({ ...e, extra: { you: lead(order, mine, e.value) } }));
+      shown = list.map((e) => ({ ...e, extra: { you: lead(order, mine, e.value) } }));
       const you = { key: 'you', head: 'You', cell: (v) => `${v < 0 ? '\u2212' : '+'}${score.cell(Math.abs(v))}` };
       picked = Math.min(picked, list.length - 1);
-      renderFame(table, shown, { score, columns: compare ? [...columns, you] : columns, fresh, pick: true, picked });
+      renderFame(table, shown, { score, columns: compare ? [...columns, you] : columns, fresh, picked });
     } else {
-      picked = -1;
-      renderFame(table, view === 'week' ? memory.weekScores(board(), order) : memory.scores(board(), order), { score, columns, fresh });
+      shown = view === 'week' ? memory.weekScores(board(), order) : memory.scores(board(), order);
+      renderFame(table, shown, { score, columns, fresh, picked });
     }
     tools.classList.toggle('off', view !== 'challengers' || list.length === 0);
     compareButton.setAttribute('aria-pressed', String(compare));
     deleteButton.disabled = picked < 0;
     clearButton.disabled = list.length === 0;
     share.disabled = qr.disabled = !bestScore();
-    shared.textContent = '';
+    shared.textContent = 'Tap a row for its date.';
+    const k = picked;
+    if (k >= 0) import('./when.js').then((m) => { if (picked === k) shared.textContent = m.whenText(shown[k], k); });
     buttons.forEach((b, k) => b.setAttribute('aria-pressed', String(VIEWS[k].id === view)));
     prints.forEach((p, k) => { p.classList.toggle('off', VIEWS[k].id !== view); });
   }
@@ -221,7 +223,7 @@ export function createFame({ dialog, table, caption, initials, board, order, lab
       if (explained) return;
       import('./challenge-ui.js').then(({ explainSharing }) => {
         explained = true;
-        shared.before(explainSharing());
+        shared.after(explainSharing());
       });
     },
     /**

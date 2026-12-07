@@ -889,4 +889,5 @@ html:has(body.game), body.game { overflow: hidden; overscroll-behavior: none; }
 /* A row of a table you can pick: its initials are the button, 44 px tall in every table. */
 .sheet tbody tr { height: 2.75rem; }
 .sheet .pick { display: block; width: 100%; min-height: 2.75rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; box-shadow: none; cursor: pointer; }
+.sheet tbody td:nth-child(2) { padding-block: 0; }
 .sheet tbody tr.picked td { background: rgb(94 242 255 / 0.12); }
