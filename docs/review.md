@@ -1,6 +1,6 @@
 # Review before a pull request
 
-How a change gets a second look before Pete reviews it. Written for any coding agent:
+How a change gets a second look before the maintainer reviews it. Written for any coding agent:
 `AGENTS.md` points here, so Claude Code, Codex, Cursor and Copilot follow the same loop. The tests
 decide; a review is advice on top of them.
 
@@ -18,7 +18,7 @@ decide; a review is advice on top of them.
    this file, `AGENTS.md` and `git diff origin/main...HEAD`, and ask for a review.
 3. Fix the blocking findings and run `./dev check` again.
 4. Review once more, on the fixes only. Stop after two rounds: list what is left in the pull
-   request description under **Open review notes**, so Pete decides.
+   request description under **Open review notes**, so the maintainer decides.
 
 ## What the reviewer checks
 

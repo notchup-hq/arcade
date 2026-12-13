@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { packChallenge } from '../js/challenge.js';
 import { challengeLine, explainSharing, greetChallenger, hallBehind, readChallenge, shareText, showChallengeQr, whereWords } from '../js/challenge-ui.js';
 
-const code = packChallenge({ board: 'lob:solo', value: 1840, initials: 'PEK', date: Date.now() });
+const code = packChallenge({ board: 'lob:solo', value: 1840, initials: 'NOR', date: Date.now() });
 const args = (extra) => ({ hash: `#c=${code}`, game: 'lob', board: 'lob:solo', gameName: 'Lob', score: String, rand: () => 0, ...extra });
 
 test('a good link for this game gives the card its line, with the score in the game\'s words', () => {
   const challenge = readChallenge(`#c=${code}`, 'lob');
-  assert.equal(challenge.initials, 'PEK');
-  assert.equal(challengeLine(challenge, args()), 'A challenger has arrived. PEK scored 1840 in Lob. Can you beat it?');
+  assert.equal(challenge.initials, 'NOR');
+  assert.equal(challengeLine(challenge, args()), 'A challenger has arrived. NOR scored 1840 in Lob. Can you beat it?');
 });
 
 test('a link for another game, a bad code or no code is not read', () => {
@@ -55,7 +55,7 @@ test('the card saves the challenger only when the visitor taps Save', () => {
     dialogs[0].returnValue = returned;
     dialogs[0].listeners.close();
     assert.equal(got.length, saved);
-    if (saved) assert.deepEqual([got[0].board, got[0].initials, got[0].value], ['lob:solo', 'PEK', 1840]);
+    if (saved) assert.deepEqual([got[0].board, got[0].initials, got[0].value], ['lob:solo', 'NOR', 1840]);
   }
 });
 
@@ -79,7 +79,7 @@ test('the level is named only when a game has more than one', () => {
 });
 
 test('the shared text names who, the score and where', () => {
-  assert.equal(shareText({ initials: 'PEK' }, '1840', 'Lob', 'lob:solo'), 'PEK scored 1840 in Lob on the Notchup Arcade. Can you beat it?');
+  assert.equal(shareText({ initials: 'NOR' }, '1840', 'Lob', 'lob:solo'), 'NOR scored 1840 in Lob on the Notchup Arcade. Can you beat it?');
 });
 
 test('Show QR builds a dialog with a code of the link, and nothing is stored or sent', async () => {
@@ -87,9 +87,9 @@ test('Show QR builds a dialog with a code of the link, and nothing is stored or 
   const made = (tag) => ({ tag, attrs: {}, kids: [], append(...k) { this.kids.push(...k); }, setAttribute(n, v) { this.attrs[n] = v; }, addEventListener() {}, remove() {}, showModal() { this.open = true; } });
   globalThis.document = { body: { append() {} }, createElement: (tag) => { const el = made(tag); if (tag === 'dialog') dialogs.push(el); return el; }, createElementNS: (ns, tag) => made(tag) };
   globalThis.location = { href: 'https://arcade.notchup.fi/games/lob/' };
-  assert.equal(await showChallengeQr('lob:solo', { initials: 'PEK', value: 1840, date: Date.now() }), 'shown');
+  assert.equal(await showChallengeQr('lob:solo', { initials: 'NOR', value: 1840, date: Date.now() }), 'shown');
   assert.equal(dialogs[0].open, true);
-  assert.equal(await showChallengeQr('nope:solo', { initials: 'PEK', value: 1840, date: Date.now() }), 'failed');
+  assert.equal(await showChallengeQr('nope:solo', { initials: 'NOR', value: 1840, date: Date.now() }), 'failed');
 });
 
 test('the sharing note says what a link is, that nothing is sent and that scores are not verified', () => {

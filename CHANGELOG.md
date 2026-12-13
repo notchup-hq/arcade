@@ -26,6 +26,8 @@ All notable changes to this project are listed here, newest first. The format fo
 
 ### Changed
 
+- Public docs, comments and tests no longer name the maintainer; example initials are neutral.
+
 - Bent Beam is harder where it was too easy: a board's spare turns are now 4 on Easy, 2 on Medium and 1 on Hard (they were 4 everywhere), and Hard boards have 6 short circuits instead of 5.
 
 - The hall of fame fits a phone without scrolling (until friends are saved, which adds a row of buttons): the Friends buttons (Compare, Delete, Clear) show only while friends are saved, and the Friends note is shorter.
@@ -113,7 +115,7 @@ The first alpha: the hall and five games.
 - The hall keeps a last cabinet that would stand alone in its row in the middle, now that there are five games.
 - Patch Night punishes guessing: each wrong zap in a wave takes more off the answer's worth than the last (25, 50, 75) and nudges the other bugs closer by more, and a third wrong zap in one wave puts out a light. One or two slips cost no light.
 - The hall of fame keeps one layout in every game but adds what each game counts: Lob the rivals beaten, Patch Night the share right first time and the average answer time, Notch Up the most perfect drops in a row. The new high score dialog shows your score beside your place. Dates are shorter ("21Nov26"), so the table fits a small phone.
-- High scores work the same in every game: a top 5 per board (was 10), and initials may have dots in them, so P.K works. Older tables keep their best 5.
+- High scores work the same in every game: a top 5 per board (was 10), and initials may have dots in them, so A.B works. Older tables keep their best 5.
 - The hall fits four cabinets: two side by side from 768 px, all four in a row from 1120 px. Each cabinet's demo is fetched only when the cabinet comes into view, so the hall's first load stays small as games are added.
 - The order of the games in the hall is one list, `js/games.js`; `./dev order` puts the cabinets in `index.html` in that order.
 - The night city and the spark burst are shared (`js/city.js`, `js/sparks.js`) instead of living in Lob and Patch Night.
