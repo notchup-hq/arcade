@@ -7,8 +7,8 @@ const entry = (value, date = 1, initials = 'ABC') => ({ initials, value, date })
 test('initials are three letters or dots, upper case, Finnish letters allowed', () => {
   assert.equal(cleanInitials('abc'), 'ABC');
   assert.equal(cleanInitials('äöå'), 'ÄÖÅ');
-  assert.equal(cleanInitials('p.k'), 'P.K');
-  assert.equal(cleanInitials('PK.'), 'PK.');
+  assert.equal(cleanInitials('a.b'), 'A.B');
+  assert.equal(cleanInitials('AB.'), 'AB.');
   assert.equal(cleanInitials('...'), null);
   assert.equal(cleanInitials('A1B'), null);
   assert.equal(cleanInitials('AB'), null);
@@ -17,8 +17,8 @@ test('initials are three letters or dots, upper case, Finnish letters allowed', 
 });
 
 test('typing keeps upper case letters and dots, three at most', () => {
-  assert.equal(typedInitials('p.k.'), 'P.K');
-  assert.equal(typedInitials('pete'), 'PET');
+  assert.equal(typedInitials('a.b.'), 'A.B');
+  assert.equal(typedInitials('nora'), 'NOR');
   assert.equal(typedInitials('a1-b c'), 'ABC');
 });
 
@@ -117,12 +117,12 @@ test('challengers: the best come first, five per board', () => {
 });
 
 test('challengers: the same initials on a board keep only the better score', () => {
-  let list = addChallenger([], challenger('PEK', 100), 'high', NOW);
-  assert.equal(addChallenger(list, challenger('PEK', 100), 'high', NOW), list);
-  assert.equal(addChallenger(list, challenger('PEK', 50), 'high', NOW), list);
-  list = addChallenger(list, challenger('PEK', 150), 'high', NOW);
+  let list = addChallenger([], challenger('ABC', 100), 'high', NOW);
+  assert.equal(addChallenger(list, challenger('ABC', 100), 'high', NOW), list);
+  assert.equal(addChallenger(list, challenger('ABC', 50), 'high', NOW), list);
+  list = addChallenger(list, challenger('ABC', 150), 'high', NOW);
   assert.deepEqual(list.map((e) => e.value), [150]);
-  list = addChallenger(list, challenger('PEK', 90, NOW, 'fuse-box:easy'), 'low', NOW);
+  list = addChallenger(list, challenger('ABC', 90, NOW, 'fuse-box:easy'), 'low', NOW);
   assert.equal(list.length, 2);
 });
 

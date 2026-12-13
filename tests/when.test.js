@@ -21,5 +21,5 @@ test('a date in the future (a wrong clock) reads as today', () => {
 });
 
 test('the line names the place, the initials, how long ago and the date', () => {
-  assert.match(whenText({ initials: 'PEK', date: noon(2020, 0, 5) }, 1), /^#2 PEK: \d+ months ago, 5Jan20\.$/);
+  assert.match(whenText({ initials: 'ABC', date: noon(2020, 0, 5) }, 1), /^#2 ABC: \d+ months ago, 5Jan20\.$/);
 });

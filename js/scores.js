@@ -22,7 +22,7 @@ export function typedInitials(raw) {
   return String(raw).toLocaleUpperCase('fi').replace(/[^A-ZÅÄÖ.]/g, '').slice(0, 3);
 }
 
-/** Valid initials, upper case, or null: three letters or dots ("PEK", "P.K"), at least one a letter. */
+/** Valid initials, upper case, or null: three letters or dots ("ABC", "A.B"), at least one a letter. */
 export function cleanInitials(raw) {
   if (typeof raw !== 'string') return null;
   const s = raw.toLocaleUpperCase('fi');

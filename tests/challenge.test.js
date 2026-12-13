@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { BOARDS, codeInHash, packChallenge, unpackChallenge } from '../js/challenge.js';
 
 const NOW = Date.UTC(2026, 10, 23, 12);
-const score = { board: 'lob:solo', value: 1840, initials: 'PEK', date: NOW };
+const score = { board: 'lob:solo', value: 1840, initials: 'NOR', date: NOW };
 const dayOf = (ms) => Math.floor(ms / 86_400_000) * 86_400_000;
 
 test('the board list only grows at the end: its order is part of every link', () => {
@@ -22,7 +22,7 @@ test('a score survives packing: 13 characters, the day kept and the time of day 
 });
 
 test('Finnish letters, dots and the biggest score pack too', () => {
-  for (const initials of ['ÅÄÖ', 'P.K', '..A']) {
+  for (const initials of ['ÅÄÖ', 'A.B', '..A']) {
     const s = { ...score, initials, value: 2 ** 24 - 1, board: BOARDS.at(-1) };
     assert.equal(unpackChallenge(packChallenge(s), NOW)?.initials, initials);
   }

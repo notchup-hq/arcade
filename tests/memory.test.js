@@ -90,9 +90,9 @@ test('missed facts work with blocked storage', () => {
 test('initials with dots are stored and read back', () => {
   const s = fakeStorage();
   const m = createMemory(() => s);
-  const table = m.addScore('lob:solo', 'high', { initials: 'P.K', value: 12, date: 1 });
-  assert.equal(table[0].initials, 'P.K');
-  assert.equal(m.initials(), 'P.K');
+  const table = m.addScore('lob:solo', 'high', { initials: 'A.B', value: 12, date: 1 });
+  assert.equal(table[0].initials, 'A.B');
+  assert.equal(m.initials(), 'A.B');
 });
 
 test('a stored table of ten from before reads back as the best five', () => {
@@ -105,8 +105,8 @@ test('a stored table of ten from before reads back as the best five', () => {
 test('a score is saved with the numbers its game counts', () => {
   const s = fakeStorage();
   const m = createMemory(() => s);
-  m.addScore('notch-up:tower', 'high', { initials: 'PEK', value: 30, extra: { perfect: 6 } });
-  m.addScore('notch-up:tower', 'high', { initials: 'PEK', value: 20 });
+  m.addScore('notch-up:tower', 'high', { initials: 'NOR', value: 30, extra: { perfect: 6 } });
+  m.addScore('notch-up:tower', 'high', { initials: 'NOR', value: 20 });
   assert.deepEqual(m.scores('notch-up:tower', 'high').map((e) => e.extra), [{ perfect: 6 }, undefined]);
 });
 
@@ -140,13 +140,13 @@ test('challengers are saved apart from the player\'s own scores, and can be dele
   const s = fakeStorage();
   const m = createMemory(() => s);
   const made = Date.now();
-  assert.ok(m.addChallenger('high', { board: 'lob:solo', initials: 'PEK', value: 1840, date: made }));
+  assert.ok(m.addChallenger('high', { board: 'lob:solo', initials: 'NOR', value: 1840, date: made }));
   m.addChallenger('high', { board: 'lob:solo', initials: 'ABC', value: 900, date: made });
-  assert.deepEqual(m.challengers('lob:solo', 'high').map((e) => e.initials), ['PEK', 'ABC']);
+  assert.deepEqual(m.challengers('lob:solo', 'high').map((e) => e.initials), ['NOR', 'ABC']);
   assert.deepEqual(m.scores('lob:solo', 'high'), []);
   const again = createMemory(() => s);
   assert.equal(again.challengers('lob:solo', 'high').length, 2);
-  again.removeChallenger('lob:solo', 'PEK', 1840);
+  again.removeChallenger('lob:solo', 'NOR', 1840);
   assert.deepEqual(again.challengers('lob:solo', 'high').map((e) => e.initials), ['ABC']);
   again.addChallenger('low', { board: 'fuse-box:easy', initials: 'XYZ', value: 99, date: made });
   again.clearChallengers('lob:solo');
@@ -156,6 +156,6 @@ test('challengers are saved apart from the player\'s own scores, and can be dele
 
 test('challengers work when storage is blocked: they last until the page closes', () => {
   const m = createMemory(blocked);
-  m.addChallenger('high', { board: 'lob:solo', initials: 'PEK', value: 5, date: Date.now() });
+  m.addChallenger('high', { board: 'lob:solo', initials: 'NOR', value: 5, date: Date.now() });
   assert.equal(m.challengers('lob:solo', 'high').length, 1);
 });
