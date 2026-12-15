@@ -12,7 +12,7 @@ export const W = 360;       // the picture's units (a viewBox of 360 by 240)
 export const H = 240;
 export const GROUND = H - 26;
 export const TAP_R = 20;    // a tap this close to a change finds it (more for a big one: its ring's radius)
-export const RING_R = 13;   // a change's gold ring, in units; a big change has a bigger ring (`r`)
+export const RING_R = 12;   // a change's gold ring, in units; a big change has a bigger ring (`r`)
 export const MIN_GAP = 30;  // changes sit at least this far apart
 export const PENALTY_MS = 5000;
 export const STEP_MS = 3000;
@@ -108,11 +108,11 @@ const DO = {
   },
   moon(s) {
     s.moon.crater = false;
-    return { x: s.moon.x, y: s.moon.y, r: 19 }; // the ring must clear the moon's edge, or gold on cream hides
+    return { x: s.moon.x, y: s.moon.y, r: 17 }; // the ring must clear the moon's edge, or gold on cream hides
   },
   car(s) {
     s.car.c = s.car.c === 'magenta' ? 'green' : 'magenta';
-    return { x: s.car.x + 15, y: GROUND + 8, r: 20 };
+    return { x: s.car.x + 15, y: GROUND + 8, r: 19 };
   },
   sign(s) {
     const b = s.blds.find((o) => o.sign);
