@@ -1,0 +1,75 @@
+/* Night Spot: the level row on one line, the two pictures, and the cover and result over them. */
+.game[data-game="night-spot"] .panel-frame { overflow: hidden; }
+.game[data-game="night-spot"] .levels { gap: 0.25rem; }
+/* The radio sits behind the label, which is the button: four names fit from 320 px. */
+.game[data-game="night-spot"] .levels label { padding: 0 0.6rem; }
+.game[data-game="night-spot"] .levels input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.game[data-game="night-spot"] .levels label:has(:focus-visible) { outline: 3px solid var(--neon-gold); outline-offset: 2px; }
+.game[data-game="night-spot"] .levels label:has(:checked) { color: var(--neon-cyan); font-weight: 700; }
+.game[data-game="night-spot"] .levels:disabled label { opacity: 0.5; cursor: default; }
+.game[data-game="night-spot"] .levels label { position: relative; justify-content: center; }
+
+.spot { position: relative; display: grid; gap: 8px; grid-template-columns: repeat(var(--cols, 1), var(--pw)); }
+.pic { margin: 0; }
+.pic figcaption { height: 24px; line-height: 24px; color: var(--neon-muted); }
+.plate {
+  position: relative;
+  width: var(--pw);
+  height: var(--ph);
+  border: 2px solid var(--neon-cyan);
+  border-radius: var(--radius);
+  box-shadow: var(--glow-cyan);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+}
+.plate canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.plate .marks { pointer-events: none; }
+
+.cover {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  text-align: center;
+  background: var(--neon-bg);
+  border: 2px solid var(--neon-dim);
+  border-radius: var(--radius);
+}
+.cover h2 { margin: 0; font: 800 1.5rem/1.2 var(--mono); text-transform: uppercase; color: var(--neon-gold); text-shadow: var(--glow-gold); }
+.cover p { margin: 0; max-width: 24rem; }
+.cover[hidden], .result[hidden], .peek[hidden] { display: none; }
+
+/* The result docks at the bottom of the pictures and never dims them. */
+.result {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.6rem 0.75rem;
+  text-align: center;
+  background: rgb(4 8 16 / 0.94);
+  border: 2px solid var(--neon-gold);
+  border-radius: var(--radius);
+  box-shadow: var(--glow-gold);
+}
+.result h2 { margin: 0; font: 800 1.25rem/1.2 var(--mono); text-transform: uppercase; color: var(--neon-gold); }
+.result p { margin: 0; }
+.peek { position: absolute; z-index: 3; left: 50%; bottom: 0.5rem; translate: -50% 0; }
+
+#time-label.pen { color: var(--neon-red); }
+.readout-value.low { color: var(--neon-red); text-shadow: 0 0 8px rgb(255 107 107 / 0.6); }
+
+@media (max-width: 24rem) {
+  .game[data-game="night-spot"] .levels label { padding: 0 0.4rem; }
+}

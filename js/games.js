@@ -14,4 +14,5 @@ export const GAMES = [
   { id: 'pair-up', demo: () => import('../games/pair-up/demo.js'), boards: levels('pair-up', ['easy', 'medium', 'hard']), order: 'high' },
   { id: 'night-deal', demo: () => import('../games/night-deal/demo.js'), boards: levels('night-deal', ['draw-1', 'draw-3']), order: 'low' },
   { id: 'bent-beam', demo: () => import('../games/bent-beam/demo.js'), boards: levels('bent-beam', ['easy', 'medium', 'hard']), order: 'high' },
+  { id: 'night-spot', demo: () => import('../games/night-spot/demo.js'), boards: levels('night-spot', ['easy', 'medium', 'hard', 'daily']), order: 'high' },
 ];
