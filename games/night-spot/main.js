@@ -260,7 +260,7 @@ function timeUp() {
   ui.levelBox.disabled = false;
   say(`Out of time. ${cities(run.cleared)} cleared.`);
   const missed = run.spots.filter((s) => !s.found);
-  missed.forEach((s, i) => later(() => mark({ kind: 'ring', colour: 'red', x: s.x, y: s.y }), 600 + i * MISSED_MS));
+  missed.forEach((s, i) => later(() => mark({ kind: 'ring', colour: 'red', x: s.x, y: s.y, r: s.r }), 600 + i * MISSED_MS));
   later(showResult, 600 + missed.length * MISSED_MS + 500);
 }
 
@@ -295,7 +295,7 @@ function tapAt(x, y, i) {
     return;
   }
   sfx.sparkle();
-  mark({ kind: 'ring', colour: 'gold', x: r.spot.x, y: r.spot.y });
+  mark({ kind: 'ring', colour: 'gold', x: r.spot.x, y: r.spot.y, r: r.spot.r });
   paintCounters();
   if (r.type === 'cleared') { cleared(); return; }
   say(`Found one. ${run.found} of ${run.spots.length}.`);

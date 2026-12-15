@@ -130,3 +130,32 @@ test('the daily run is the same for everyone, and the seed turns over at Helsink
   assert.equal(dailySeed(Date.UTC(2026, 6, 1, 21, 0)), 20260702);
   assert.notDeepEqual(a.spots, newRun('daily', 20261216).spots);
 });
+
+test('every change is on the picture, so it can be tapped', () => {
+  for (const level of Object.keys(LEVELS)) {
+    for (const seed of SEEDS) {
+      const rand = seeded(seed);
+      for (const s of changes(city(rand), rand, level).spots) assert.ok(s.x >= 10 && s.x <= 350 && s.y >= 10 && s.y <= 230, `${level} ${seed} ${s.kind} ${s.x},${s.y}`);
+    }
+  }
+});
+
+test('the moon, the car and the sign get rings that clear their edges, and a tap on their ends finds them', () => {
+  const seen = new Set();
+  for (const seed of SEEDS) {
+    const rand = seeded(seed);
+    const model = city(rand);
+    for (const s of changes(model, rand, 'hard').spots) {
+      if (s.kind === 'moon') assert.ok(s.r >= 18);
+      if (s.kind === 'car') assert.ok(s.r >= 18);
+      if (s.kind === 'sign') {
+        const b = model.blds.find((o) => o.sign);
+        assert.ok(s.r >= (b.w - 4) / 2, 'the ring reaches the sign ends');
+        const run = started('hard', seed);
+        const own = run.spots.find((o) => o.kind === 'sign');
+        if (own) { assert.equal(tap(run, own.x + own.r - 1, own.y).type, 'hit'); seen.add('sign'); }
+      }
+    }
+  }
+  assert.ok(seen.has('sign'));
+});

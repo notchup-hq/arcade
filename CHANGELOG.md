@@ -41,6 +41,7 @@ All notable changes to this project are listed here, newest first. The format fo
 
 ### Fixed
 
+- Night Spot: a found change on the pale moon got a gold ring that hid against it, so a hit looked like a miss. Rings now have a dark edge, and the moon, car and sign get bigger rings and a tap radius to match, so a tap on the end of the NOTCH sign or the car finds it. Changes can no longer sit off the picture's edge, where they could not be tapped.
 - A long game title (Night Deal on a phone) no longer runs under the Arcade link: on phones the link is just the arrow, and the title shrinks to fit.
 - A button that cannot be used now looks it: Challenge a friend and Show QR looked ready with no score to share, and Delete and Clear in Friends looked ready with nothing to remove. They are dimmed.
 - Fuse Box: in Tag mode, tapping a number whose blown fuses are all tagged now tests the rest around it, as it already did in Test mode. (#50)

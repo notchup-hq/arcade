@@ -11,7 +11,8 @@ export { seeded };
 export const W = 360;       // the picture's units (a viewBox of 360 by 240)
 export const H = 240;
 export const GROUND = H - 26;
-export const TAP_R = 20;    // a tap this close to a change finds it
+export const TAP_R = 20;    // a tap this close to a change finds it (more for a big one: its ring's radius)
+export const RING_R = 13;   // a change's gold ring, in units; a big change has a bigger ring (`r`)
 export const MIN_GAP = 30;  // changes sit at least this far apart
 export const PENALTY_MS = 5000;
 export const STEP_MS = 3000;
@@ -107,16 +108,16 @@ const DO = {
   },
   moon(s) {
     s.moon.crater = false;
-    return { x: s.moon.x, y: s.moon.y };
+    return { x: s.moon.x, y: s.moon.y, r: 19 }; // the ring must clear the moon's edge, or gold on cream hides
   },
   car(s) {
     s.car.c = s.car.c === 'magenta' ? 'green' : 'magenta';
-    return { x: s.car.x + 15, y: GROUND + 8 };
+    return { x: s.car.x + 15, y: GROUND + 8, r: 20 };
   },
   sign(s) {
     const b = s.blds.find((o) => o.sign);
     b.sign = 'cyan';
-    return { x: b.x + b.w / 2, y: GROUND - b.h - 14 };
+    return { x: b.x + b.w / 2, y: GROUND - b.h - 14, r: Math.max(RING_R + 1, b.w / 2) };
   },
   lamp(s, rand) {
     const l = pick(s.lamps.filter((o) => o.on), rand);
@@ -155,9 +156,10 @@ export function changes(model, rand, level) {
     if (spots.filter((p) => p.kind === kind).length >= (MOST[kind] ?? 1)) continue;
     const trial = structuredClone(tonight);
     const at = DO[kind](trial, rand);
-    if (!at || spots.some((p) => Math.hypot(p.x - at.x, p.y - at.y) < MIN_GAP)) continue;
+    const inside = at && at.x >= 10 && at.x <= W - 10 && at.y >= 10 && at.y <= H - 10; // a change off the edge could not be tapped
+    if (!inside || spots.some((p) => Math.hypot(p.x - at.x, p.y - at.y) < MIN_GAP)) continue;
     Object.assign(tonight, trial);
-    spots.push({ ...at, kind });
+    spots.push({ r: RING_R, ...at, kind });
   }
   return { tonight, spots };
 }
@@ -207,7 +209,7 @@ export function tap(run, x, y) {
   if (run.status !== 'playing') return { type: 'ignored' };
   const near = run.spots
     .map((spot) => ({ spot, d: Math.hypot(spot.x - x, spot.y - y) }))
-    .filter(({ d }) => d < TAP_R)
+    .filter(({ spot, d }) => d < Math.max(TAP_R, spot.r))
     .sort((a, b) => a.d - b.d);
   const open = near.find(({ spot }) => !spot.found);
   if (!open) {

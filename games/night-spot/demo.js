@@ -61,7 +61,7 @@ export function createDemo({ scores, seed = 11 }) {
       if (t >= FIND_MS && next) {
         t = 0;
         const hit = tap(run, next.x, next.y);
-        marks.push({ kind: 'ring', colour: 'gold', x: next.x, y: next.y, born: 0 });
+        marks.push({ kind: 'ring', colour: 'gold', x: next.x, y: next.y, r: next.r, born: 0 });
         if (hit.type === 'cleared') { phase = 'clear'; t = 0; }
       }
       for (const m of marks) m.born += dt;
