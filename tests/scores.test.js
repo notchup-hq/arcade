@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DAY_MS, MAX_ENTRIES, addChallenger, challengersOf, cleanChallengers, cleanExtra, cleanInitials, cleanTable, formatDate, lead, formatTime, weekOf, whereMade, insertScore, placeOf, typedInitials } from '../js/scores.js';
+import { DAY_MS, MAX_ENTRIES, addChallenger, challengersOf, cleanChallengers, cleanExtra, cleanInitials, cleanTable, formatDate, lead, formatTime, dayOf, weekOf, whereMade, insertScore, placeOf, typedInitials } from '../js/scores.js';
 
 const entry = (value, date = 1, initials = 'ABC') => ({ initials, value, date });
 
@@ -132,4 +132,12 @@ test('lead: positive when you are ahead, on either end of the scale, and nothing
   assert.equal(lead('low', 41_000, 42_300), 1300);
   assert.equal(lead('low', 45_000, 42_300), -2700);
   assert.equal(lead('high', undefined, 1840), undefined);
+});
+
+test('a day turns over at midnight in Helsinki, in winter and in summer time', () => {
+  assert.equal(dayOf(Date.UTC(2026, 11, 15, 21, 59, 59)), '2026-12-15');
+  assert.equal(dayOf(Date.UTC(2026, 11, 15, 22, 0, 0)), '2026-12-16');
+  assert.equal(dayOf(Date.UTC(2026, 6, 1, 20, 59, 59)), '2026-07-01');
+  assert.equal(dayOf(Date.UTC(2026, 6, 1, 21, 0, 0)), '2026-07-02');
+  assert.equal(dayOf(Date.UTC(2026, 0, 5, 12)), '2026-01-05');
 });

@@ -159,3 +159,24 @@ test('challengers work when storage is blocked: they last until the page closes'
   m.addChallenger('high', { board: 'lob:solo', initials: 'NOR', value: 5, date: Date.now() });
   assert.equal(m.challengers('lob:solo', 'high').length, 1);
 });
+
+test("today's daily run is remembered for its day only, and is safe against bad data", () => {
+  const s = fakeStorage();
+  const m = createMemory(() => s);
+  assert.equal(m.daily('night-spot', '2026-12-15'), null);
+  assert.ok(m.setDaily('night-spot', '2026-12-15', 0));
+  assert.equal(createMemory(() => s).daily('night-spot', '2026-12-15'), 0);
+  m.setDaily('night-spot', '2026-12-15', 3);
+  assert.equal(createMemory(() => s).daily('night-spot', '2026-12-15'), 3);
+  assert.equal(createMemory(() => s).daily('night-spot', '2026-12-16'), null);
+  const bad = fakeStorage({ [STORAGE_KEY]: JSON.stringify({ v: 1, daily: { 'night-spot': { day: 'today', cities: 2 }, 'x y': { day: '2026-12-15', cities: 1 }, lob: { day: '2026-12-15', cities: -4 }, bad: null } }) });
+  const k = createMemory(() => bad);
+  assert.equal(k.daily('night-spot', 'today'), null);
+  assert.equal(k.daily('lob', '2026-12-15'), null);
+});
+
+test('with storage blocked the daily run is still remembered until the page closes', () => {
+  const m = createMemory(blocked);
+  assert.equal(m.setDaily('night-spot', '2026-12-15', 2), false);
+  assert.equal(m.daily('night-spot', '2026-12-15'), 2);
+});

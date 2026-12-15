@@ -90,13 +90,23 @@ const HELSINKI = { timeZone: 'Europe/Helsinki', year: 'numeric', month: 'numeric
 const DAYS_SINCE_MONDAY = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
 let helsinki = null;
 
+function helsinkiParts(ms) {
+  helsinki ??= new Intl.DateTimeFormat('en-US', HELSINKI);
+  return Object.fromEntries(helsinki.formatToParts(ms).map(({ type, value }) => [type, value]));
+}
+
+/** The day a moment (ms) falls in, in Helsinki: "2026-12-15". A day turns over at midnight there, for everyone. */
+export function dayOf(ms) {
+  const p = helsinkiParts(ms);
+  return `${p.year}-${p.month.padStart(2, '0')}-${p.day.padStart(2, '0')}`;
+}
+
 /**
  * The week a moment (ms) falls in, named by its Monday in Helsinki: "2026-11-23". A week runs from
  * Monday 00:00 to Sunday 23:59 there, the same for everyone, so the tables turn over together.
  */
 export function weekOf(ms) {
-  helsinki ??= new Intl.DateTimeFormat('en-US', HELSINKI);
-  const p = Object.fromEntries(helsinki.formatToParts(ms).map(({ type, value }) => [type, value]));
+  const p = helsinkiParts(ms);
   const monday = Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day) - DAYS_SINCE_MONDAY[p.weekday]);
   return new Date(monday).toISOString().slice(0, 10);
 }

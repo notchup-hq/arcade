@@ -1,11 +1,7 @@
-// The only code in the arcade that touches browser storage. One versioned key holds the visitor's
-// sound setting, the initials they typed last, the high score tables of this browser (all time, and the
-// current week's, which is dropped when a new week starts), the challengers saved from friends' links
-// (a few per board, dropped after four weeks), and the few facts
-// a times-table game saw them miss (a short list per level, so a new run can ask them again).
-// Nothing is sent anywhere. Every access is wrapped in try/catch, so the arcade works the same when
-// storage is blocked, full or empty (a private window): settings fall back to the defaults and a new
-// high score lasts until the page is closed.
+// The only code in the arcade that touches browser storage: one versioned key with the sound setting, the
+// last initials, this browser's score tables (all time and this week), challengers saved from friends'
+// links, missed facts and the daily run played today. Nothing is sent anywhere. Every access is in
+// try/catch, so a blocked, full or empty store changes nothing except that scores last until the page closes.
 
 import { BOARD_ID, addChallenger, challengersOf, cleanChallengers, cleanExtra, cleanInitials, cleanTable, insertScore, weekOf } from './scores.js';
 
@@ -19,7 +15,7 @@ const cleanFacts = (raw) => (Array.isArray(raw) ? [...new Set(raw.filter((k) => 
 
 /** Stored data made safe: only known settings, valid initials and valid tables survive. */
 export function cleanData(raw) {
-  const out = { prefs: {}, initials: null, scores: {}, week: {}, weak: {}, challengers: [] };
+  const out = { prefs: {}, initials: null, scores: {}, week: {}, weak: {}, challengers: [], daily: {} };
   if (!raw || typeof raw !== 'object' || raw.v !== 1) return out;
   const prefs = raw.prefs && typeof raw.prefs === 'object' ? raw.prefs : {};
   for (const [k, values] of Object.entries(PREF_VALUES)) if (values.includes(prefs[k])) out.prefs[k] = prefs[k];
@@ -36,6 +32,10 @@ export function cleanData(raw) {
     }
   }
   out.challengers = cleanChallengers(raw.challengers);
+  for (const [game, entry] of Object.entries(raw.daily ?? {})) {
+    const { day, cities } = entry ?? {};
+    if (/^[a-z-]+$/.test(game) && WEEK_ID.test(day) && cities >= 0 && cities < 1e4) out.daily[game] = { day, cities: Math.floor(cities) };
+  }
   if (raw.weak && typeof raw.weak === 'object') {
     for (const [board, facts] of Object.entries(raw.weak)) {
       if (BOARD_ID.test(board) && cleanFacts(facts).length) out.weak[board] = cleanFacts(facts);
@@ -130,6 +130,10 @@ export function createMemory(getStorage = browserStorage) {
       const d = read();
       return write({ ...d, challengers: d.challengers.filter((e) => e.board !== board) });
     },
+    /** The cities cleared in today's run of `game` (`day` as dayOf gives it), or null when it was not played. */
+    daily: (game, day) => (read().daily[game]?.day === day ? read().daily[game].cities : null),
+    /** Today's run of `game` began or went on: it cannot be played again today. */
+    setDaily: (game, day, cities) => write({ ...read(), daily: { ...read().daily, [game]: { day, cities } } }),
     /** The facts missed on a board ('game:level'), as 'AxB' keys, most urgent first. */
     weak: (board) => [...(read().weak[board] ?? [])],
     /** Remember the facts missed on a board (at most MAX_WEAK); an empty list forgets them. */
