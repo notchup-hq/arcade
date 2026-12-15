@@ -151,7 +151,7 @@ export function drawCity(ctx, w, h, model, c) {
 }
 
 /**
- * Draw the marks over a picture. A mark is { kind: 'ring' | 'cross', x, y, colour, p } where p (0 to 1)
+ * Draw the marks over a picture. A mark is { kind: 'ring' | 'cross', x, y, r, colour, p } where p (0 to 1)
  * is how far a ring has scaled in (1 when there is no motion); `cursor` is the keyboard's gold
  * crosshair, or null. Does not clear.
  */
@@ -161,17 +161,22 @@ export function drawMarks(ctx, w, h, marks, c, cursor = null) {
   ctx.lineWidth = 2.5;
   ctx.lineCap = 'round';
   for (const m of marks) {
-    ctx.strokeStyle = c[m.colour];
     ctx.beginPath();
     if (m.kind === 'ring') {
       ctx.globalAlpha = m.p;
-      ctx.arc(m.x, m.y, 13 * (2.2 - 1.2 * m.p), 0, Math.PI * 2);
+      ctx.arc(m.x, m.y, m.r * (2.2 - 1.2 * m.p), 0, Math.PI * 2);
     } else {
       ctx.moveTo(m.x - 6, m.y - 6);
       ctx.lineTo(m.x + 6, m.y + 6);
       ctx.moveTo(m.x + 6, m.y - 6);
       ctx.lineTo(m.x - 6, m.y + 6);
     }
+    // A dark edge under the colour, so a ring shows on the pale moon and on lit windows too.
+    ctx.strokeStyle = '#060b16';
+    ctx.lineWidth = 5.5;
+    ctx.stroke();
+    ctx.strokeStyle = c[m.colour];
+    ctx.lineWidth = 2.5;
     ctx.stroke();
     ctx.globalAlpha = 1;
   }
