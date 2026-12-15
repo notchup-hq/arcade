@@ -130,9 +130,7 @@ a.marquee-logo:hover, a.marquee-logo:focus-visible { background: radial-gradient
   letter-spacing: 0.1em;
 }
 
-/* Cabinets: each game is an arcade machine drawn in CSS: a lit marquee with the name, the screen in its bezel
-   (the attract-mode demo plays here), a control panel, and a base with the pitch and a Play plate. A game
-   still coming has its marquee unlit and its screen off. Nothing here moves on its own. */
+/* Cabinets: an arcade machine in CSS: a lit marquee, the screen in its bezel (the demo plays here), a control panel and a base with the pitch and a Play plate. One still coming is unlit. */
 
 /* Phone: the ready game is a big cabinet, the ones still coming share a row below it. */
 .cabinets {
@@ -214,8 +212,7 @@ a.marquee-logo:hover, a.marquee-logo:focus-visible { background: radial-gradient
 .soon .screen { aspect-ratio: 16 / 9; }
 .soon .screen::before { content: ""; position: absolute; inset: 0; background: rgb(6 11 22 / 0.88); }
 
-/* The teaser on a ready screen is always on: a plate at the foot of the picture, like a sticker on the glass,
-   in the cabinet's colour (--plate). It breathes slowly (motion block below). Touch screens say tap. */
+/* The teaser on a ready screen: a plate at the foot of the picture in the cabinet's colour (--plate); it breathes slowly. */
 .cabinet[data-game] { --plate: var(--neon-gold); }
 .cabinet[data-game="fuse-box"] { --plate: var(--neon-red); }
 .cabinet[data-game="lob"] { --plate: var(--neon-cyan); }
@@ -569,8 +566,7 @@ html:has(body.game), body.game { overflow: hidden; overscroll-behavior: none; }
 }
 .lane:hover { border: 0; }
 .lane[aria-disabled="true"] { cursor: default; }
-/* Night Deal: the table fills the frame; one real button over each pile is for keys and screen readers
-   (a tap lands on the canvas below them). */
+/* Night Deal: the table fills the frame; a button over each pile is for keys and screen readers. */
 .table-frame { overflow: hidden; }
 .deal-buttons { display: grid; justify-items: center; }
 .deal-buttons button { white-space: nowrap; padding-inline: 0.9rem; }
@@ -612,8 +608,7 @@ html:has(body.game), body.game { overflow: hidden; overscroll-behavior: none; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: center; }
 .held { opacity: 0.5; } /* js/grace.js: a control that ignores input for a moment after a run ends */
 
-/* Notch Up: the best so far in cyan, a tall picture of the tower, and one button over all of it
-   that drops the floor. */
+/* Notch Up: a tall picture of the tower with one button over it that drops the floor. */
 .readout-value.cyan { color: var(--neon-cyan); text-shadow: 0 0 8px rgb(94 242 255 / 0.6); }
 .stage.tower { width: var(--w, 240px); height: var(--h, 320px); }
 .drop-zone {
@@ -800,8 +795,7 @@ html:has(body.game), body.game { overflow: hidden; overscroll-behavior: none; }
 
 /* ---------- From the hall into a game ---------- */
 
-/* Opening a game, the cabinet's screen grows into its play area in 0.3 s and shrinks back on the way out (a
-   cross-document view transition; a name is used once per page, so one per game). Else a normal load. */
+/* Opening a game: the cabinet's screen grows into its play area in 0.3 s (a view transition, one name per game). */
 .cabinet[data-game] .screen, .game .game-main { view-transition-class: game-screen; }
 .cabinet[data-game="fuse-box"] .screen, .game[data-game="fuse-box"] .game-main { view-transition-name: fuse-box; }
 .cabinet[data-game="lob"] .screen, .game[data-game="lob"] .game-main { view-transition-name: lob; }
@@ -810,9 +804,9 @@ html:has(body.game), body.game { overflow: hidden; overscroll-behavior: none; }
 .cabinet[data-game="pair-up"] .screen, .game[data-game="pair-up"] .game-main { view-transition-name: pair-up; }
 .cabinet[data-game="night-deal"] .screen, .game[data-game="night-deal"] .game-main { view-transition-name: night-deal; }
 .cabinet[data-game="bent-beam"] .screen, .game[data-game="bent-beam"] .game-main { view-transition-name: bent-beam; }
+.cabinet[data-game="night-spot"] .screen, .game[data-game="night-spot"] .game-main { view-transition-name: night-spot; }
 
-/* A slow connection leaves the hall looking frozen between the tap and the game's first frame, so
-   after a moment the tapped screen dims and shows the logo, which notches round in the motion block. */
+/* On a slow connection the tapped screen dims and shows the logo, which notches round in the motion block. */
 .cabinet.opening .screen::before {
   content: "";
   inset: 0;

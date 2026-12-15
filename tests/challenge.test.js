@@ -12,6 +12,7 @@ test('the board list only grows at the end: its order is part of every link', ()
     'patch-night:simple', 'patch-night:medium', 'patch-night:hard', 'notch-up:tower',
     'pair-up:easy', 'pair-up:medium', 'pair-up:hard', 'night-deal:draw-1', 'night-deal:draw-3',
     'bent-beam:easy', 'bent-beam:medium', 'bent-beam:hard',
+    'night-spot:easy', 'night-spot:medium', 'night-spot:hard', 'night-spot:daily',
   ]);
 });
 

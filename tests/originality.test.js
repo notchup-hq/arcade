@@ -13,6 +13,7 @@ const NAMES = [
   'frogger', 'donkey kong', 'mario', 'sonic', 'zelda', 'pokemon', 'pokémon', 'snake ii', 'bomberman',
   'lemmings', 'tank wars', 'bowmasters', 'pocket tanks', 'angry birds', 'flappy', 'candy crush', 'sokoban', 'night shift',
   'tower bloxx', 'tricky towers', 'deflektor', 'mirror magic', 'laser maze',
+  'spot it', 'hidden folks', 'gardenscapes', '5 differences', 'find it out',
 ];
 
 const checked = () => [

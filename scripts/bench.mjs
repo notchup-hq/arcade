@@ -34,6 +34,7 @@ const SCENES = [
   { name: 'Pair Up, waiting', path: '/games/pair-up/', size: PHONE },
   { name: 'Night Deal, waiting', path: '/games/night-deal/', size: PHONE },
   { name: 'Bent Beam, waiting', path: '/games/bent-beam/', size: PHONE },
+  { name: 'Night Spot, playing', path: '/games/night-spot/', size: PHONE, start: '#go' },
 ];
 
 const args = process.argv.slice(2);
