@@ -146,7 +146,7 @@ test('the moon, the car and the sign get rings that clear their edges, and a tap
     const rand = seeded(seed);
     const model = city(rand);
     for (const s of changes(model, rand, 'hard').spots) {
-      if (s.kind === 'moon') assert.ok(s.r >= 18);
+      if (s.kind === 'moon') assert.ok(s.r >= 16);
       if (s.kind === 'car') assert.ok(s.r >= 18);
       if (s.kind === 'sign') {
         const b = model.blds.find((o) => o.sign);

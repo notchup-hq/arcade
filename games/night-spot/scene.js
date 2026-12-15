@@ -160,11 +160,13 @@ export function drawMarks(ctx, w, h, marks, c, cursor = null) {
   place(ctx, w, h);
   ctx.lineWidth = 2.5;
   ctx.lineCap = 'round';
+  // Rings are smaller on a wide picture than on a narrow one (a phone), where they would otherwise shrink too much.
+  const grow = 0.87 + 0.13 * Math.min(1, Math.max(0, (520 - w) / 260));
   for (const m of marks) {
     ctx.beginPath();
     if (m.kind === 'ring') {
       ctx.globalAlpha = m.p;
-      ctx.arc(m.x, m.y, m.r * (2.2 - 1.2 * m.p), 0, Math.PI * 2);
+      ctx.arc(m.x, m.y, m.r * grow * (2.2 - 1.2 * m.p), 0, Math.PI * 2);
     } else {
       ctx.moveTo(m.x - 6, m.y - 6);
       ctx.lineTo(m.x + 6, m.y + 6);
