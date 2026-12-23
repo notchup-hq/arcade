@@ -1,14 +1,13 @@
 /* js/holiday.js: the hall's lights, snow and New Year fireworks. None of it takes a tap, and only
    opacity and transforms move. */
 
-/* A string of bulbs across the top: a wire, and three groups that glow in turn. */
-.festive .marquee { padding-top: 1.75rem; }
-.lights { position: absolute; inset: 0 3.25rem auto 0; height: 18px; pointer-events: none; background: linear-gradient(var(--line), var(--line)) 0 4px / 100% 1px no-repeat; }
-.lights i { position: absolute; inset: 0; background: radial-gradient(circle at 12px 10px, var(--bulb) 4px, transparent 6px) 0 0 / 84px 100% repeat-x; }
+/* A string of bulbs across the top, inside the marquee's own padding so nothing moves when it arrives:
+   a wire, and three groups that glow in turn. */
+.lights { position: absolute; inset: 0 3.25rem auto 0; height: 12px; pointer-events: none; background: linear-gradient(var(--line), var(--line)) 0 2px / 100% 1px no-repeat; }
+.lights i { position: absolute; inset: 0; background: radial-gradient(circle at 12px 7px, var(--bulb) 3px, transparent 5px) 0 0 / 84px 100% repeat-x; }
 .lights i:nth-child(1) { --bulb: var(--neon-red); }
 .lights i:nth-child(2) { --bulb: var(--neon-gold); left: 28px; }
 .lights i:nth-child(3) { --bulb: var(--neon-green); left: 56px; }
-@media (min-width: 48rem) { .festive .marquee { padding-top: 2rem; } }
 
 /* Three sheets of faint flakes over the hall, each a tile that falls by exactly one tile and starts
    over, swaying on the way. */

@@ -54,12 +54,12 @@ export async function initHoliday(now = new Date()) {
   const season = seasonAt(now, location.search);
   if (!season) return;
   await loadSheet(new URL('holiday.css', import.meta.url).href);
-  document.body.classList.add('festive');
   document.body.append(layer('lights', LIGHT_STRINGS), layer('snow', SNOW_LAYERS));
 
-  if (season !== 'newyear' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (season !== 'newyear') return;
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
   const launch = () => {
-    if (!document.hidden) document.body.append(burst());
+    if (!document.hidden && !still.matches) document.body.append(burst());
     setTimeout(launch, between(...BURST_GAP_MS));
   };
   setTimeout(launch, FIRST_BURST_MS);
