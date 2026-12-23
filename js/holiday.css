@@ -9,6 +9,20 @@
 .lights i:nth-child(2) { --bulb: var(--neon-gold); left: 28px; }
 .lights i:nth-child(3) { --bulb: var(--neon-green); left: 56px; }
 
+/* Snow lying on top of each cabinet: a row of soft bumps over its top edge. */
+.cabinet > a { position: relative; }
+.cabinet > a::before {
+  content: "";
+  position: absolute;
+  inset: auto 9px calc(100% + 1px);
+  height: 7px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--neon-ink), var(--neon-ink)) bottom / 100% 3px no-repeat,
+    radial-gradient(50% 100% at 50% 100%, var(--neon-ink) 96%, transparent) bottom left / 37px 100% repeat-x,
+    radial-gradient(50% 100% at 50% 100%, var(--neon-ink) 96%, transparent) bottom left 9px / 23px 70% repeat-x;
+}
+
 /* Three sheets of faint flakes over the hall, each a tile that falls by exactly one tile and starts
    over, swaying on the way. */
 .snow { position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
@@ -16,28 +30,44 @@
 .snow i:nth-child(1) {
   --tile: 220px;
   background-image:
-    radial-gradient(circle at 23px 31px, rgb(255 255 255 / 0.45) 1px, transparent 1.8px),
-    radial-gradient(circle at 118px 12px, rgb(255 255 255 / 0.45) 0.8px, transparent 1.6px),
-    radial-gradient(circle at 187px 77px, rgb(255 255 255 / 0.45) 1.1px, transparent 1.9px),
-    radial-gradient(circle at 64px 103px, rgb(255 255 255 / 0.45) 0.7px, transparent 1.5px),
-    radial-gradient(circle at 141px 148px, rgb(255 255 255 / 0.45) 1px, transparent 1.8px),
-    radial-gradient(circle at 31px 182px, rgb(255 255 255 / 0.45) 0.8px, transparent 1.6px);
+    radial-gradient(circle at 37px 52px, rgb(255 255 255 / 0.55) 0.6px, transparent 1.3px),
+    radial-gradient(circle at 99px 65px, rgb(255 255 255 / 0.55) 0.5px, transparent 1.2px),
+    radial-gradient(circle at 138px 64px, rgb(255 255 255 / 0.55) 0.7px, transparent 1.4px),
+    radial-gradient(circle at 190px 25px, rgb(255 255 255 / 0.55) 0.8px, transparent 1.5px),
+    radial-gradient(circle at 9px 125px, rgb(255 255 255 / 0.55) 0.8px, transparent 1.5px),
+    radial-gradient(circle at 67px 100px, rgb(255 255 255 / 0.55) 0.6px, transparent 1.3px),
+    radial-gradient(circle at 139px 102px, rgb(255 255 255 / 0.55) 0.8px, transparent 1.5px),
+    radial-gradient(circle at 211px 99px, rgb(255 255 255 / 0.55) 0.8px, transparent 1.5px),
+    radial-gradient(circle at 9px 160px, rgb(255 255 255 / 0.55) 0.7px, transparent 1.4px),
+    radial-gradient(circle at 96px 202px, rgb(255 255 255 / 0.55) 0.8px, transparent 1.5px),
+    radial-gradient(circle at 153px 170px, rgb(255 255 255 / 0.55) 0.7px, transparent 1.4px),
+    radial-gradient(circle at 211px 159px, rgb(255 255 255 / 0.55) 0.6px, transparent 1.3px);
 }
 .snow i:nth-child(2) {
   --tile: 310px;
   background-image:
-    radial-gradient(circle at 47px 58px, rgb(255 255 255 / 0.55) 1.5px, transparent 2.3px),
-    radial-gradient(circle at 213px 29px, rgb(255 255 255 / 0.55) 1.3px, transparent 2.1px),
-    radial-gradient(circle at 126px 147px, rgb(255 255 255 / 0.55) 1.6px, transparent 2.4px),
-    radial-gradient(circle at 271px 188px, rgb(255 255 255 / 0.55) 1.2px, transparent 2.0px),
-    radial-gradient(circle at 69px 251px, rgb(255 255 255 / 0.55) 1.4px, transparent 2.2px);
+    radial-gradient(circle at 117px 93px, rgb(255 255 255 / 0.65) 1.0px, transparent 1.7px),
+    radial-gradient(circle at 196px 30px, rgb(255 255 255 / 0.65) 1.0px, transparent 1.7px),
+    radial-gradient(circle at 256px 64px, rgb(255 255 255 / 0.65) 1.0px, transparent 1.7px),
+    radial-gradient(circle at 32px 179px, rgb(255 255 255 / 0.65) 0.9px, transparent 1.6px),
+    radial-gradient(circle at 114px 182px, rgb(255 255 255 / 0.65) 0.9px, transparent 1.6px),
+    radial-gradient(circle at 174px 161px, rgb(255 255 255 / 0.65) 0.9px, transparent 1.6px),
+    radial-gradient(circle at 294px 134px, rgb(255 255 255 / 0.65) 0.9px, transparent 1.6px),
+    radial-gradient(circle at 11px 254px, rgb(255 255 255 / 0.65) 0.9px, transparent 1.6px),
+    radial-gradient(circle at 191px 280px, rgb(255 255 255 / 0.65) 0.8px, transparent 1.5px),
+    radial-gradient(circle at 302px 276px, rgb(255 255 255 / 0.65) 1.0px, transparent 1.7px);
 }
 .snow i:nth-child(3) {
   --tile: 430px;
   background-image:
-    radial-gradient(circle at 92px 74px, rgb(255 255 255 / 0.6) 2.2px, transparent 3.0px),
-    radial-gradient(circle at 338px 161px, rgb(255 255 255 / 0.6) 1.9px, transparent 2.7px),
-    radial-gradient(circle at 187px 309px, rgb(255 255 255 / 0.6) 2.3px, transparent 3.1px);
+    radial-gradient(circle at 49px 48px, rgb(255 255 255 / 0.75) 1.2px, transparent 1.9px),
+    radial-gradient(circle at 262px 106px, rgb(255 255 255 / 0.75) 1.4px, transparent 2.1px),
+    radial-gradient(circle at 16px 188px, rgb(255 255 255 / 0.75) 1.3px, transparent 2.0px),
+    radial-gradient(circle at 237px 206px, rgb(255 255 255 / 0.75) 1.4px, transparent 2.1px),
+    radial-gradient(circle at 405px 188px, rgb(255 255 255 / 0.75) 1.3px, transparent 2.0px),
+    radial-gradient(circle at 102px 338px, rgb(255 255 255 / 0.75) 1.4px, transparent 2.1px),
+    radial-gradient(circle at 203px 303px, rgb(255 255 255 / 0.75) 1.3px, transparent 2.0px),
+    radial-gradient(circle at 309px 391px, rgb(255 255 255 / 0.75) 1.4px, transparent 2.1px);
 }
 
 /* A burst: each spark is turned to its angle and drifts out to its distance. Behind the hall. */
