@@ -33,6 +33,8 @@ const namedCabinet = () => {
 const centreCabinet = () => namedCabinet()?.scrollIntoView({ block: 'center' });
 
 initSettings();
+// Lights and snow in their season, fetched after the hall's first load; a failed fetch leaves the hall plain.
+import('./holiday.js').then((holiday) => holiday.initHoliday(), () => {});
 // Coming back to a cabinet, it decides where the hall opens, not the last scroll; otherwise the browser does.
 if (namedCabinet()) history.scrollRestoration = 'manual';
 centreCabinet();

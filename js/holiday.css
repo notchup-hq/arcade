@@ -1,0 +1,68 @@
+/* js/holiday.js: the hall's lights, snow and New Year fireworks. None of it takes a tap, and only
+   opacity and transforms move. */
+
+/* A string of bulbs across the top: a wire, and three groups that glow in turn. */
+.festive .marquee { padding-top: 1.75rem; }
+.lights { position: absolute; inset: 0 3.25rem auto 0; height: 18px; pointer-events: none; background: linear-gradient(var(--line), var(--line)) 0 4px / 100% 1px no-repeat; }
+.lights i { position: absolute; inset: 0; background: radial-gradient(circle at 12px 10px, var(--bulb) 4px, transparent 6px) 0 0 / 84px 100% repeat-x; }
+.lights i:nth-child(1) { --bulb: var(--neon-red); }
+.lights i:nth-child(2) { --bulb: var(--neon-gold); left: 28px; }
+.lights i:nth-child(3) { --bulb: var(--neon-green); left: 56px; }
+@media (min-width: 48rem) { .festive .marquee { padding-top: 2rem; } }
+
+/* Three sheets of faint flakes over the hall, each a tile that falls by exactly one tile and starts
+   over, swaying on the way. */
+.snow { position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.snow i { position: absolute; background-size: var(--tile) var(--tile); inset: calc(-1 * var(--tile)) -20px 0; }
+.snow i:nth-child(1) {
+  --tile: 220px;
+  background-image:
+    radial-gradient(circle at 23px 31px, rgb(255 255 255 / 0.45) 1px, transparent 1.8px),
+    radial-gradient(circle at 118px 12px, rgb(255 255 255 / 0.45) 0.8px, transparent 1.6px),
+    radial-gradient(circle at 187px 77px, rgb(255 255 255 / 0.45) 1.1px, transparent 1.9px),
+    radial-gradient(circle at 64px 103px, rgb(255 255 255 / 0.45) 0.7px, transparent 1.5px),
+    radial-gradient(circle at 141px 148px, rgb(255 255 255 / 0.45) 1px, transparent 1.8px),
+    radial-gradient(circle at 31px 182px, rgb(255 255 255 / 0.45) 0.8px, transparent 1.6px);
+}
+.snow i:nth-child(2) {
+  --tile: 310px;
+  background-image:
+    radial-gradient(circle at 47px 58px, rgb(255 255 255 / 0.55) 1.5px, transparent 2.3px),
+    radial-gradient(circle at 213px 29px, rgb(255 255 255 / 0.55) 1.3px, transparent 2.1px),
+    radial-gradient(circle at 126px 147px, rgb(255 255 255 / 0.55) 1.6px, transparent 2.4px),
+    radial-gradient(circle at 271px 188px, rgb(255 255 255 / 0.55) 1.2px, transparent 2.0px),
+    radial-gradient(circle at 69px 251px, rgb(255 255 255 / 0.55) 1.4px, transparent 2.2px);
+}
+.snow i:nth-child(3) {
+  --tile: 430px;
+  background-image:
+    radial-gradient(circle at 92px 74px, rgb(255 255 255 / 0.6) 2.2px, transparent 3.0px),
+    radial-gradient(circle at 338px 161px, rgb(255 255 255 / 0.6) 1.9px, transparent 2.7px),
+    radial-gradient(circle at 187px 309px, rgb(255 255 255 / 0.6) 2.3px, transparent 3.1px);
+}
+
+/* A burst: each spark is turned to its angle and drifts out to its distance. Behind the hall. */
+.hall { isolation: isolate; }
+.burst { position: fixed; z-index: -1; pointer-events: none; }
+.burst i { position: absolute; width: 18px; height: 3px; margin: -1.5px 0 0 -9px; border-radius: 2px; background: linear-gradient(to right, transparent, currentColor 60%, var(--neon-ink)); opacity: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .lights i { animation: glow 3.6s ease-in-out infinite alternate; }
+  .lights i:nth-child(2) { animation-delay: -1.2s; }
+  .lights i:nth-child(3) { animation-delay: -2.4s; }
+  .snow i { will-change: transform; animation: fall-1 17s linear infinite; }
+  .snow i:nth-child(2) { animation: fall-2 15s linear infinite; }
+  .snow i:nth-child(3) { animation: fall-3 13s linear infinite; }
+  .burst i { animation: burst 1.6s cubic-bezier(0.1, 0.7, 0.3, 1) forwards; }
+  @keyframes glow { from { opacity: 1; } to { opacity: 0.45; } }
+  /* The tiles are spelled out: a var() here would run the animation on the main thread. */
+  @keyframes fall-1 { 50% { transform: translate(10px, 110px); } to { transform: translate(0, 220px); } }
+  @keyframes fall-2 { 50% { transform: translate(-14px, 155px); } to { transform: translate(0, 310px); } }
+  @keyframes fall-3 { 50% { transform: translate(18px, 215px); } to { transform: translate(0, 430px); } }
+  @keyframes burst {
+    from { opacity: 1; transform: rotate(var(--a)) translateX(0) scaleX(0.4); }
+    60% { opacity: 1; }
+    to { opacity: 0; transform: translateY(30px) rotate(var(--a)) translateX(var(--d)); }
+  }
+}
+@media (prefers-reduced-motion: reduce) { .snow { display: none; } }
