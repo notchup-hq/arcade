@@ -45,6 +45,10 @@
 | `levels.js` | A game's levels: the radios above the board, and the level in the link (`?level=hard`; the first level keeps the link clean). The names come from the game's `LEVELS`, and `tests/screens.test.js` checks the hall's score pages list the same ones. A game that would lose a run in progress passes `allow` to `pickLevel`; when it answers no, the radios and the link stay on the level they were. |
 | `grid.js` | A board of buttons in rows (Fuse Box's panel, Pair Up's deck): one tab stop that follows the focus, and the arrow keys, Home and End to move around it. |
 
+## Holidays
+
+The hall alone dresses up, by the visitor's own calendar (`js/holiday.js` and `js/holiday.css`, fetched after the hall's first load, so no game page pays for them): lights and snow from 1 December to 6 January, and fireworks behind the title too on 31 December and 1 January. `?season=xmas`, `newyear` or `off` previews it on any day. With reduced motion the lights are still and there is no snow and no fireworks.
+
 ## Cabinets and the zoom into a game
 
 - A ready cabinet's screen always carries a solid dark plate, "CLICK TO PLAY" ("TAP TO PLAY" on a touch screen), in 16 px text with a 2 px border in the cabinet's colour (`--plate`, gold unless the cabinet sets its own), like a sticker on the glass, so it reads the same over any demo. It swells 6 % and back over 2.4 s (transform only, never flashing; still with reduced motion). It is CSS (`.screen::before`) and not part of the demo's cycle, so it is seen whatever the demo is showing. A tapped cabinet that is slow to open (300 ms) dims its screen and shows the logo notching round (`.opening`, set by `js/hall.js`, cleared when the page is shown again), so a slow connection does not look like a freeze.
