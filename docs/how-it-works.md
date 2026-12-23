@@ -47,7 +47,7 @@
 
 ## Holidays
 
-The hall alone dresses up, by the visitor's own calendar (`js/holiday.js` and `js/holiday.css`, fetched after the hall's first load, so no game page pays for them): lights and snow from 1 December to 6 January, and fireworks behind the title too on 31 December and 1 January. `?season=xmas`, `newyear` or `off` previews it on any day. With reduced motion the lights are still and there is no snow and no fireworks.
+The hall alone dresses up, by the visitor's own calendar (`js/holiday.js` and `js/holiday.css`, fetched after the hall's first load, so no game page pays for them): lights, falling snow and snow on the cabinets from 1 December to 6 January, and fireworks behind the title too on 31 December and 1 January. `?season=xmas`, `newyear` or `off` previews it on any day. With reduced motion the lights are still and there is no falling snow and no fireworks.
 
 ## Cabinets and the zoom into a game
 
