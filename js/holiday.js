@@ -1,18 +1,21 @@
 // The hall's holiday look: Christmas lights and falling snow from 1 December to 6 January, and
 // fireworks as well on New Year's Eve and New Year's Day, all by the visitor's own calendar.
 // ?season=xmas, newyear or off in the address previews it (or switches it off) on any day. The hall
-// fetches this module and holiday.css only, so no game page pays for them.
+// fetches this after its first load, so no game page pays for it.
 
+import { neonColours } from './attract.js';
+import { sharpCanvas } from './canvas.js';
+import { createLoop } from './loop.js';
 import { loadSheet } from './sheet.js';
+import { drawSparks } from './sparks.js';
 
 const FORCED = ['xmas', 'newyear', 'off'];
 const LIGHT_STRINGS = 3;
 const SNOW_LAYERS = 3;
-const SPARKS = 18;
-const SPARK_COLOURS = ['gold', 'cyan', 'magenta', 'green'];
 const FIRST_BURST_MS = 800;
-const BURST_GAP_MS = [2500, 5000];
-const BURST_MS = 1600; // the length of holiday.css's animation
+const BURST_GAP_MS = [3500, 6000];
+const BURST_MS = 1800;
+const SKY_HEIGHT = 300; // the strip behind the title that the bursts stay in
 
 /** 'xmas', 'newyear' (the Christmas look plus fireworks) or null for an ordinary day. */
 export function seasonAt(date, search = '') {
@@ -35,18 +38,32 @@ function layer(className, parts) {
   return el;
 }
 
-// One burst in the sky behind the hall's title: a ring of sparks that drifts out and fades.
-function burst() {
-  const el = layer('burst', SPARKS);
-  el.style.left = `${between(10, 90)}%`;
-  el.style.top = `${between(50, 170)}px`;
-  el.style.color = `var(--neon-${SPARK_COLOURS[Math.floor(Math.random() * SPARK_COLOURS.length)]})`;
-  [...el.children].forEach((spark, i) => {
-    spark.style.setProperty('--a', `${(360 * i) / SPARKS}deg`);
-    spark.style.setProperty('--d', `${between(55, 100)}px`);
+// The New Year's sky behind the hall's title: one canvas that stays on the page, since adding and
+// removing elements per burst made phones rebuild their layers and flicker. Returns a function that
+// sets off one burst; frames run only while it is fading.
+function createSky() {
+  const canvas = document.createElement('canvas');
+  canvas.className = 'sky';
+  canvas.setAttribute('aria-hidden', 'true');
+  document.body.append(canvas);
+  const colours = neonColours();
+  sharpCanvas(canvas, canvas.clientWidth, SKY_HEIGHT); // its layer exists before the first burst
+  let shot = null;
+  const loop = createLoop({
+    step: (dt) => { if (shot) shot.age += dt; },
+    draw() {
+      const w = canvas.clientWidth;
+      const ctx = sharpCanvas(canvas, w, SKY_HEIGHT);
+      ctx.clearRect(0, 0, w, SKY_HEIGHT);
+      // After the tick: a stop from inside draw() would be undone by the loop asking for its next frame.
+      if (shot.age >= BURST_MS) queueMicrotask(() => loop.stop());
+      else drawSparks(ctx, colours, shot.x * w, shot.y, shot.size, shot.age / BURST_MS);
+    },
   });
-  setTimeout(() => el.remove(), BURST_MS);
-  return el;
+  return () => {
+    shot = { x: between(0.1, 0.9), y: between(60, 170), size: between(28, 42), age: 0 };
+    loop.start();
+  };
 }
 
 /** Dress the hall for the season, if there is one. With reduced motion only the lights show, still. */
@@ -57,9 +74,10 @@ export async function initHoliday(now = new Date()) {
   document.body.append(layer('lights', LIGHT_STRINGS), layer('snow', SNOW_LAYERS));
 
   if (season !== 'newyear') return;
+  const burst = createSky();
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const launch = () => {
-    if (!document.hidden && !still.matches) document.body.append(burst());
+    if (!document.hidden && !still.matches) burst();
     setTimeout(launch, between(...BURST_GAP_MS));
   };
   setTimeout(launch, FIRST_BURST_MS);

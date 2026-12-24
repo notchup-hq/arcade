@@ -4,6 +4,10 @@ All notable changes to this project are listed here, newest first. The format fo
 
 ## Unreleased
 
+### Fixed
+
+- The New Year's fireworks no longer make a phone's screen flicker: they are drawn on one canvas.
+
 ### Added
 
 - The hall dresses up for the holidays: from 1 December to 6 January it has a string of Christmas lights, falling snow and snow lying on the cabinets, and on New Year's Eve and New Year's Day soft fireworks burst behind the title, by your own calendar. `?season=xmas`, `newyear` or `off` in the address previews it on any day. With less motion the lights and the lying snow stay still and nothing else shows.
