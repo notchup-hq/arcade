@@ -148,6 +148,8 @@ function fit() {
 
 // --- the zoom -------------------------------------------------------------------------------------
 
+let zooming = null; // the latest transition: an earlier, skipped one must not end its naming
+
 /** On a phone a run fills the screen (spot.css); the pictures grow into it and shrink back out. */
 function zoom(on) {
   const root = document.documentElement;
@@ -155,7 +157,9 @@ function zoom(on) {
   const change = () => { root.classList.toggle('zoomed', on); fit(); };
   if (!document.startViewTransition || still.matches || !phone.matches) { change(); return; }
   root.classList.add('zooming'); // names the pictures for this transition only, not for the way to the hall
-  document.startViewTransition(change).finished.finally(() => root.classList.remove('zooming'));
+  const t = document.startViewTransition(change);
+  zooming = t;
+  t.finished.finally(() => { if (zooming === t) root.classList.remove('zooming'); });
 }
 
 // --- the run --------------------------------------------------------------------------------------
