@@ -1,4 +1,5 @@
-/* Night Spot: the level row on one line, the two pictures, and the cover and result over them. */
+/* Night Spot: the level row on one line, the two pictures, the cover and result over them, and the
+   full-screen play on a phone. */
 .game[data-game="night-spot"] .panel-frame { overflow: hidden; }
 .game[data-game="night-spot"] .levels { gap: 0.25rem; }
 /* The radio sits behind the label, which is the button: four names fit from 320 px. */
@@ -69,6 +70,28 @@
 
 #time-label.pen { color: var(--neon-red); }
 .readout-value.low { color: var(--neon-red); text-shadow: 0 0 8px rgb(255 107 107 / 0.6); }
+
+/* A run on a phone: the title, tools and level row make way, the Arcade arrow moves in beside the
+   counters and the pictures go edge to edge. */
+@media (max-width: 30rem) {
+  .zoomed .game-bar h1, .zoomed .tools, .zoomed .levels { display: none; }
+  .zoomed .game-bar { position: absolute; z-index: 1; top: 0.25rem; left: 0.25rem; width: auto; padding: 0; }
+  .zoomed .game-main { padding: 0.25rem 0.25rem 0.5rem; }
+  .zoomed .console { width: 100%; padding-left: 2.75rem; justify-content: space-around; gap: 0.25rem; }
+  .zoomed .badge-logo, .zoomed .badge-logo img, .zoomed .badge-logo svg { width: 2.75rem; height: 2.75rem; }
+  .zoomed .pic figcaption { padding-left: 0.25rem; }
+}
+
+/* The zoom itself (main.js runs it only without reduced motion): the pictures and the counters glide
+   and the rest of the page cross-fades. .game-main drops its hall-to-game name meanwhile, so it is not a
+   second moving layer under them. */
+.zooming .spot { view-transition-name: spot-board; }
+.zooming .console { view-transition-name: spot-console; }
+/* The two sizes differ in shape, so a cross-fade would show double: only the new one is drawn, gliding. */
+::view-transition-old(spot-board), ::view-transition-old(spot-console) { display: none; }
+::view-transition-new(spot-board), ::view-transition-new(spot-console) { height: 100%; object-fit: contain; animation: none; }
+.zooming .game[data-game="night-spot"] .game-main { view-transition-name: none; }
+html.zooming::view-transition-old(root) { animation: revert; animation-duration: 0.3s; }
 
 @media (max-width: 24rem) {
   .game[data-game="night-spot"] .levels label { padding: 0 0.4rem; }
