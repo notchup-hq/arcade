@@ -74,7 +74,9 @@
 /* A run on a phone: the title, tools and level row make way, the Arcade arrow moves in beside the
    counters and the pictures go edge to edge. */
 @media (max-width: 30rem) {
-  .zoomed .game-bar h1, .zoomed .tools, .zoomed .levels { display: none; }
+  .zoomed .tools, .zoomed .levels { display: none; }
+  /* Out of sight, still the page's heading for screen readers. */
+  .zoomed .game-bar h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .zoomed .game-bar { position: absolute; z-index: 1; top: 0.25rem; left: 0.25rem; width: auto; padding: 0; }
   .zoomed .game-main { padding: 0.25rem 0.25rem 0.5rem; }
   .zoomed .console { width: 100%; padding-left: 2.75rem; justify-content: space-around; gap: 0.25rem; }
