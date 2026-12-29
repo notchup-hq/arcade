@@ -93,6 +93,18 @@ function inspect() {
   return [...new Set(problems)];
 }
 
+/** Night Spot on a phone: Start zooms the pictures wider, and the zoomed page passes the same checks. */
+async function zoomed(page) {
+  const width = () => page.evaluate(() => document.querySelector('.plate').getBoundingClientRect().width);
+  const before = await width();
+  await page.click('#go');
+  await page.waitForFunction(() => !document.documentElement.classList.contains('zooming'));
+  const after = await width();
+  const problems = (await page.evaluate(inspect)).map((p) => `playing: ${p}`);
+  if (after <= before) problems.push(`playing: pictures ${after} px wide, were ${before} px before Start`);
+  return problems;
+}
+
 const browser = await chromium.launch();
 const origin = new URL(base).origin;
 let failed = 0;
@@ -107,7 +119,12 @@ try {
       page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
       await page.goto(base + path, { waitUntil: 'networkidle' });
       problems.push(...(await page.evaluate(inspect)));
-      if (shots) await page.screenshot({ path: `${shots}/${path.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'hall'}-${width}.png`, fullPage: true });
+      const shot = `${shots}/${path.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'hall'}-${width}`;
+      if (shots) await page.screenshot({ path: `${shot}.png`, fullPage: true });
+      if (path === '/games/night-spot/' && width < 480) {
+        problems.push(...(await zoomed(page)));
+        if (shots) await page.screenshot({ path: `${shot}-playing.png` });
+      }
       const label = `${path} at ${width} px`;
       if (problems.length) {
         failed++;
