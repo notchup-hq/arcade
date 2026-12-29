@@ -65,6 +65,7 @@ const ui = {
 const badge = consoleLogo(ui.badge);
 const colours = neonColours();
 const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+const phone = window.matchMedia('(max-width: 30rem)'); // as in spot.css
 const scenes = ui.plates.map((p) => p.querySelector('.scene'));
 const overlays = ui.plates.map((p) => p.querySelector('.marks'));
 
@@ -145,6 +146,18 @@ function fit() {
   paintScenes();
 }
 
+// --- the zoom -------------------------------------------------------------------------------------
+
+/** On a phone a run fills the screen (spot.css); the pictures grow into it and shrink back out. */
+function zoom(on) {
+  const root = document.documentElement;
+  if (root.classList.contains('zoomed') === on) return;
+  const change = () => { root.classList.toggle('zoomed', on); fit(); };
+  if (!document.startViewTransition || still.matches || !phone.matches) { change(); return; }
+  root.classList.add('zooming'); // names the pictures for this transition only, not for the way to the hall
+  document.startViewTransition(change).finished.finally(() => root.classList.remove('zooming'));
+}
+
 // --- the run --------------------------------------------------------------------------------------
 
 function paintCounters() {
@@ -188,6 +201,7 @@ function build() {
   const now = Date.now();
   run = newRun(level, level === 'daily' ? dailySeed(now) : Math.floor(Math.random() * 2 ** 32));
   run.day = dayOf(now);
+  zoom(false);
   ui.levelBox.disabled = false;
   ui.timeLabel.textContent = 'Time';
   ui.timeLabel.classList.remove('pen');
@@ -225,6 +239,7 @@ function start() {
   ui.cover.hidden = true;
   for (const p of ui.plates) p.inert = false;
   ui.levelBox.disabled = true;
+  zoom(true);
   badge.reset();
   paintMarks();
   paintCounters();

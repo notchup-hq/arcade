@@ -4,6 +4,10 @@ All notable changes to this project are listed here, newest first. The format fo
 
 ## Unreleased
 
+### Changed
+
+- Night Spot's pictures are bigger on a phone: from Start the title, tools and level row make way and the two pictures fill the width of the screen, with an animated zoom in and back out (none with less motion). The Arcade arrow stays, and asks before leaving a run.
+
 ### Fixed
 
 - The New Year's fireworks no longer make a phone's screen flicker: they are drawn on one canvas.
