@@ -188,7 +188,14 @@ function magnify(on) {
   ui.spot.classList.toggle('close', on);
   ui.lens.setAttribute('aria-label', on ? 'Zoom out' : 'Zoom in');
   ui.lens.title = on ? 'Zoom out' : 'Zoom in';
+  followCursor();
   if (!on && still.matches) sharpen(1); // else once it has shrunk back (transitionend)
+}
+
+/** Bring the keyboard's crosshair into the magnified view. */
+function followCursor() {
+  if (!close || !cursor) return;
+  panTo((cursor.x * CLOSE - W / 2) / (W * (CLOSE - 1)), (cursor.y * CLOSE - H / 2) / (H * (CLOSE - 1)));
 }
 
 /** A new city or the end of one: the whole picture again, from the middle next time. */
@@ -389,7 +396,7 @@ ui.plates.forEach((plate, i) => {
     if (cursor) { cursor = null; paintMarks(); }
     if (!close) { tapUnder(e); return; }
     // Magnified, a finger may be about to drag: it taps when it lifts without having moved.
-    if (drag) return;
+    if (drag) { drag.moved = true; return; } // a second finger is a pinch or a slip, never a tap
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, from: pan, moved: false };
     plate.setPointerCapture(e.pointerId);
   });
@@ -421,12 +428,13 @@ ui.plates.forEach((plate, i) => {
     e.preventDefault();
     cursor ??= { x: W / 2, y: H / 2 };
     cursor = { x: Math.min(W, Math.max(0, cursor.x + d[0] * KEY_STEP)), y: Math.min(H, Math.max(0, cursor.y + d[1] * KEY_STEP)) };
-    if (close) panTo((cursor.x * CLOSE - W / 2) / (W * (CLOSE - 1)), (cursor.y * CLOSE - H / 2) / (H * (CLOSE - 1)));
+    followCursor();
     paintMarks();
   });
   aim.addEventListener('click', (e) => {
     if (e.detail !== 0 || e.repeat) return;
     cursor ??= { x: W / 2, y: H / 2 };
+    followCursor();
     paintMarks();
     tapAt(cursor.x, cursor.y, i);
   });
