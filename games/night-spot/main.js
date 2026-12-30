@@ -26,6 +26,8 @@ const CAPTION = 24;          // a picture's caption, as in spot.css
 const GAP = 8;
 const RING_MS = 350;         // a ring scales in this long (not at all with less motion)
 const CROSS_MS = 600;
+const CLOSE = 2;             // how much the magnifier enlarges
+const DRAG_PX = 10;          // a finger that moves further than this is looking around, not tapping
 const MISSED_MS = 450;       // between one missed change and the next, on a time-out
 const BEAT_MS = 900;         // a cleared city rests this long before the next cover
 const PEN_MS = 900;          // "−5 s" shows this long
@@ -42,6 +44,7 @@ const ui = {
   coverTitle: $('cover-title'),
   coverText: $('cover-text'),
   go: $('go'),
+  lens: $('lens'),
   result: $('result'),
   resultTitle: $('result-title'),
   resultText: $('result-text'),
@@ -74,6 +77,10 @@ let run;
 let marks = [];      // rings and crosses on both pictures
 let cursor = null;   // the keyboard's crosshair, or null while a pointer plays
 let size = { w: 0, h: 0 };
+let close = false;   // the magnifier is on
+let pan = { x: 0, y: 0 };   // the magnified view's top left corner, as a share of what is out of sight (0 to 1)
+let res = 1;         // how much finer than the plate the canvases are drawn
+let drag = null;     // the finger looking around
 let timers = [];
 let animating = 0;
 let shownTime = '';
@@ -100,7 +107,9 @@ const runOn = () => run.status === 'playing' || (run.cleared > 0 && run.status !
 
 function paintScenes() {
   if (!size.w) return;
-  scenes.forEach((canvas, i) => drawCity(sharpCanvas(canvas, size.w, size.h), size.w, size.h, i ? run.tonight : run.last, colours));
+  const w = size.w * res;
+  const h = size.h * res;
+  scenes.forEach((canvas, i) => drawCity(sharpCanvas(canvas, w, h), w, h, i ? run.tonight : run.last, colours));
   paintMarks();
 }
 
@@ -114,9 +123,11 @@ function paintMarks() {
     return { ...m, p };
   });
   overlays.forEach((canvas, i) => {
-    const ctx = sharpCanvas(canvas, size.w, size.h);
-    ctx.clearRect(0, 0, size.w, size.h);
-    drawMarks(ctx, size.w, size.h, shown.filter((m) => m.only === undefined || m.only === i), colours, cursor);
+    const w = size.w * res;
+    const h = size.h * res;
+    const ctx = sharpCanvas(canvas, w, h);
+    ctx.clearRect(0, 0, w, h);
+    drawMarks(ctx, w, h, shown.filter((m) => m.only === undefined || m.only === i), colours, cursor);
   });
   cancelAnimationFrame(animating);
   if (moving) animating = requestAnimationFrame(paintMarks);
@@ -143,7 +154,48 @@ function fit() {
   ui.spot.style.setProperty('--pw', `${pw}px`);
   ui.spot.style.setProperty('--ph', `${ph}px`);
   size = { w: pw - 4, h: ph - 4 }; // inside the plate's border
+  look();
   paintScenes();
+}
+
+// --- the magnifier --------------------------------------------------------------------------------
+
+/** Both pictures show the same spot: spot.css moves the canvases and the edge bars by these. */
+function look() {
+  ui.spot.style.setProperty('--x', pan.x);
+  ui.spot.style.setProperty('--y', pan.y);
+}
+
+const clamp = (v) => Math.min(1, Math.max(0, v));
+
+function panTo(x, y) {
+  pan = { x: clamp(x), y: clamp(y) };
+  look();
+}
+
+function sharpen(to) {
+  if (res === to) return;
+  res = to;
+  paintScenes();
+}
+
+function magnify(on) {
+  drag = null;
+  ui.spot.classList.remove('dragging');
+  if (close === on) return;
+  close = on;
+  if (on) sharpen(CLOSE);
+  ui.spot.classList.toggle('close', on);
+  ui.lens.setAttribute('aria-label', on ? 'Zoom out' : 'Zoom in');
+  ui.lens.title = on ? 'Zoom out' : 'Zoom in';
+  if (!on && still.matches) sharpen(1); // else once it has shrunk back (transitionend)
+}
+
+/** A new city or the end of one: the whole picture again, from the middle next time. */
+function wholeView() {
+  magnify(false);
+  panTo(0.5, 0.5);
+  ui.lens.disabled = true;
 }
 
 // --- the zoom -------------------------------------------------------------------------------------
@@ -189,6 +241,7 @@ const loop = createLoop({
 function cover(title, text, { start = true, grace = false } = {}) {
   ui.coverTitle.textContent = title;
   ui.coverText.textContent = text;
+  wholeView();
   ui.go.hidden = !start;
   ui.cover.hidden = false;
   for (const p of ui.plates) p.inert = true;
@@ -240,6 +293,7 @@ function start() {
   if (run.city === 1) fame.startRun();
   begin(run);
   marks = [];
+  ui.lens.disabled = false;
   ui.cover.hidden = true;
   for (const p of ui.plates) p.inert = false;
   ui.levelBox.disabled = true;
@@ -254,6 +308,7 @@ function start() {
 
 function cleared() {
   loop.stop();
+  wholeView();
   sfx.fanfare();
   badge.notchUp();
   if (level === 'daily') memory.setDaily(GAME, run.day, run.cleared);
@@ -273,6 +328,7 @@ function cleared() {
 
 function timeUp() {
   loop.stop();
+  wholeView(); // every missed change in sight
   paintClock();
   sfx.lampOut();
   if (level === 'daily') memory.setDaily(GAME, run.day, run.cleared);
@@ -322,14 +378,40 @@ function tapAt(x, y, i) {
 
 ui.plates.forEach((plate, i) => {
   const canvas = scenes[i];
+  const tapUnder = (e) => {
+    const box = canvas.getBoundingClientRect(); // as magnified and moved
+    const { x, y } = unitsAt(e.clientX - box.left, e.clientY - box.top, box.width, box.height);
+    tapAt(x, y, i);
+  };
   plate.addEventListener('pointerdown', (e) => {
     if (e.button > 0) return;
     e.preventDefault(); // no double-tap zoom, no focus ring from a tap
     if (cursor) { cursor = null; paintMarks(); }
-    const box = canvas.getBoundingClientRect();
-    const { x, y } = unitsAt(e.clientX - box.left, e.clientY - box.top, box.width, box.height);
-    tapAt(x, y, i);
+    if (!close) { tapUnder(e); return; }
+    // Magnified, a finger may be about to drag: it taps when it lifts without having moved.
+    if (drag) return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, from: pan, moved: false };
+    plate.setPointerCapture(e.pointerId);
   });
+  plate.addEventListener('pointermove', (e) => {
+    if (drag?.id !== e.pointerId) return;
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) <= DRAG_PX) return;
+    drag.moved = true;
+    ui.spot.classList.add('dragging'); // the picture follows the finger at once
+    panTo(drag.from.x - dx / (size.w * (CLOSE - 1)), drag.from.y - dy / (size.h * (CLOSE - 1)));
+  });
+  const lift = (e) => {
+    if (drag?.id !== e.pointerId) return;
+    const tapped = e.type === 'pointerup' && !drag.moved;
+    drag = null;
+    ui.spot.classList.remove('dragging');
+    if (tapped) tapUnder(e);
+  };
+  plate.addEventListener('pointerup', lift);
+  plate.addEventListener('pointercancel', lift);
+  canvas.addEventListener('transitionend', () => { if (!close) sharpen(1); });
   // The keyboard: arrows move the crosshair, Enter and Space (a click with no pointer) tap under it.
   const aim = plate.querySelector('.aim');
   aim.addEventListener('keydown', (e) => {
@@ -339,6 +421,7 @@ ui.plates.forEach((plate, i) => {
     e.preventDefault();
     cursor ??= { x: W / 2, y: H / 2 };
     cursor = { x: Math.min(W, Math.max(0, cursor.x + d[0] * KEY_STEP)), y: Math.min(H, Math.max(0, cursor.y + d[1] * KEY_STEP)) };
+    if (close) panTo((cursor.x * CLOSE - W / 2) / (W * (CLOSE - 1)), (cursor.y * CLOSE - H / 2) / (H * (CLOSE - 1)));
     paintMarks();
   });
   aim.addEventListener('click', (e) => {
@@ -350,6 +433,8 @@ ui.plates.forEach((plate, i) => {
 });
 
 ui.go.addEventListener('click', start);
+ui.lens.addEventListener('click', () => magnify(!close));
+phone.addEventListener('change', () => magnify(false)); // the button is a phone's only
 ui.again.addEventListener('click', () => { sfx.start(); build(); if (!ui.go.hidden) ui.go.focus(); });
 ui.hide.addEventListener('click', () => { ui.result.hidden = true; ui.peek.hidden = false; ui.peek.focus(); });
 ui.peek.addEventListener('click', () => { ui.result.hidden = false; ui.peek.hidden = true; ui.again.focus(); });
