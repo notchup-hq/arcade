@@ -119,6 +119,11 @@ const overlap = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[
 /** True when nothing painted over a change's `seen` rectangles hides any of them, in any of `cities`. */
 const inSight = ({ layer, seen }, cities) => cities.every((s) => covers(s).every((c) => c.layer <= layer || seen.every((r) => !overlap(r, c.at))));
 
+// Stars are all one white and people one grey: two on top of each other read as one, so taking one away
+// (or moving it) would hardly show, whichever is painted on top.
+const twinStar = (stars, t) => stars.some((o) => o !== t && o.on && Math.abs(o.x - t.x) < 4 && Math.abs(o.y - t.y) < 4);
+const crowded = (folk, f) => folk.some((o) => o !== f && o.show && Math.abs(o.x - f.x) < 10 && Math.abs(o.y - f.y) < 18);
+
 // Each kind of change edits tonight's city and answers where it is, or null when it cannot. `seen` is
 // what must stay uncovered for the change to show, and `layer` where it is painted if not its kind's.
 const DO = {
@@ -143,7 +148,7 @@ const DO = {
   },
   star(s, rand) {
     const t = pick(s.stars.filter((o) => o.on), rand);
-    if (!t) return null;
+    if (!t || twinStar(s.stars, t)) return null;
     t.on = false;
     return { x: t.x, y: t.y, seen: [box.star(t)] };
   },
@@ -171,13 +176,16 @@ const DO = {
   person(s, rand) {
     const i = s.folk.indexOf(pick(s.folk.filter((o) => o.show), rand));
     const f = s.folk[i];
-    if (!f) return null;
+    if (!f || crowded(s.folk, f)) return null;
     const seen = [box.person(f)];
     const k = rand();
     if (k < 0.4) f.pose = (f.pose + 1 + Math.floor(rand() * 2)) % 3;
     else if (k < 0.8) f.x += rand() < 0.5 ? -7 : 7;
     else f.show = false;
-    if (f.show) seen.push(box.person(f));
+    if (f.show) {
+      if (crowded(s.folk, f)) return null; // stepped onto someone
+      seen.push(box.person(f));
+    }
     return { x: f.x, y: f.y - 8, seen, layer: LAYER.person + i / 10 };
   },
 };
