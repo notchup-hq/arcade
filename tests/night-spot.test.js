@@ -187,3 +187,27 @@ test('every city has its number of changes, none behind something else', () => {
     }
   }
 });
+
+test('a changed star or person is never on top of another like it', () => {
+  // These seeds once removed or moved one of two that sat on each other.
+  const seen = [['daily', 98606], ['medium', 83952], ['medium', 14370], ['hard', 417], ['medium', 756], ['daily', 2654]];
+  const sweep = ['medium', 'hard'].flatMap((level) => Array.from({ length: 3000 }, (_, i) => [level, i + 1]));
+  for (const [level, seed] of [...seen, ...sweep]) {
+    const { last, tonight, spots } = newRun(level, seed);
+    for (const s of spots) {
+      if (s.kind === 'star') {
+        const near = last.stars.filter((t) => Math.abs(t.x - s.x) < 4 && Math.abs(t.y - s.y) < 4);
+        assert.equal(near.length, 1, `stars on each other, ${level} ${seed}`);
+      }
+      if (s.kind === 'person') {
+        const i = tonight.folk.findIndex((f, j) => Math.hypot(f.x - s.x, f.y - 8 - s.y) < 1 && JSON.stringify(f) !== JSON.stringify(last.folk[j]));
+        for (const c of [last, tonight]) {
+          const f = c.folk[i];
+          if (!f.show) continue;
+          const near = c.folk.filter((o) => o.show && Math.abs(o.x - f.x) < 10 && Math.abs(o.y - f.y) < 18);
+          assert.equal(near.length, 1, `people on each other, ${level} ${seed}`);
+        }
+      }
+    }
+  }
+});
