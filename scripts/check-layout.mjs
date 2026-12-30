@@ -107,6 +107,29 @@ async function zoomed(page) {
   await page.waitForFunction((w) => document.querySelector('.scene').getBoundingClientRect().width > 1.9 * (w - 4), after)
     .catch(async () => problems.push(`magnified: picture drawn ${await seen()} px wide in a ${after} px plate`));
   problems.push(...(await page.evaluate(inspect)).map((p) => `magnified: ${p}`));
+  problems.push(...(await looking(page)));
+  return problems;
+}
+
+/** Magnified, a drag and a two-finger pinch move or keep the view and are never a guess (a miss costs time). */
+async function looking(page) {
+  const problems = [];
+  const touch = await page.context().newCDPSession(page);
+  const send = (type, ...points) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
+  const box = await page.locator('.plate').first().boundingBox();
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  const state = () => page.evaluate(() => `${document.querySelector('#spot').style.getPropertyValue('--x')} ${document.querySelector('#status').textContent}`);
+  const before = await state();
+  await send('touchStart', [x, y]);
+  await send('touchMove', [x - 60, y]);
+  await send('touchEnd');
+  const dragged = await state();
+  if (dragged === before) problems.push('magnified: a drag did not move the view');
+  if (dragged.includes('Not there')) problems.push('magnified: a drag counted as a miss');
+  await send('touchStart', [x, y]);
+  await send('touchStart', [x, y], [x + 30, y]);
+  await send('touchEnd');
+  if ((await state()).includes('Not there')) problems.push('magnified: two fingers counted as a miss');
   return problems;
 }
 
