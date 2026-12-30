@@ -159,3 +159,31 @@ test('the moon, the car and the sign get rings that clear their edges, and a tap
   }
   assert.ok(seen.has('sign'));
 });
+
+test('every city has its number of changes, none behind something else', () => {
+  const meets = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+  const roof = (b) => 214 - b.h; // GROUND is 214 units down
+  for (const level of Object.keys(LEVELS)) {
+    for (let seed = 1; seed <= 1500; seed++) {
+      const { last: model, tonight, spots } = newRun(level, seed);
+      assert.equal(spots.length, LEVELS[level].n, `${level} ${seed}`);
+      for (const s of spots) {
+        for (const c of [model, tonight]) {
+          // The moon and stars are painted first, so every building, sign, antenna and tank is in front.
+          if (s.kind === 'moon' || s.kind === 'star') {
+            const half = s.kind === 'moon' ? 12 : 1;
+            const at = [s.x - half, s.y - half, s.x + half, s.y + half];
+            for (const b of c.blds) {
+              assert.ok(!meets(at, [b.x, roof(b), b.x + b.w, 214]), `${s.kind} behind a building, ${level} ${seed}`);
+              if (b.sign) assert.ok(!meets(at, [b.x + 2, roof(b) - 22, b.x + b.w - 2, roof(b) - 6]), `${s.kind} behind the sign, ${level} ${seed}`);
+              if (b.tank) assert.ok(!meets(at, [b.x + 6, roof(b) - 14, b.x + 18, roof(b)]), `${s.kind} behind a tank, ${level} ${seed}`);
+              if (b.ant) assert.ok(!meets(at, [b.x + b.w / 2 - 1, roof(b) - 21, b.x + b.w / 2 + 1, roof(b)]), `${s.kind} behind an antenna, ${level} ${seed}`);
+            }
+          }
+          // The car is painted last: nobody who changed stands behind it.
+          if (s.kind === 'person' && s.y > 214) assert.ok(s.x + 5 <= c.car.x || s.x - 5 >= c.car.x + 30, `person behind the car, ${level} ${seed}`);
+        }
+      }
+    }
+  }
+});
