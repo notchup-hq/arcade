@@ -102,6 +102,11 @@ async function zoomed(page) {
   const after = await width();
   const problems = (await page.evaluate(inspect)).map((p) => `playing: ${p}`);
   if (after <= before) problems.push(`playing: pictures ${after} px wide, were ${before} px before Start`);
+  await page.click('#lens');
+  const seen = () => page.evaluate(() => document.querySelector('.scene').getBoundingClientRect().width);
+  await page.waitForFunction((w) => document.querySelector('.scene').getBoundingClientRect().width > 1.9 * (w - 4), after)
+    .catch(async () => problems.push(`magnified: picture drawn ${await seen()} px wide in a ${after} px plate`));
+  problems.push(...(await page.evaluate(inspect)).map((p) => `magnified: ${p}`));
   return problems;
 }
 
