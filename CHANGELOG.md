@@ -10,6 +10,7 @@ All notable changes to this project are listed here, newest first. The format fo
 
 ### Fixed
 
+- Night Spot no longer hides a change behind something else, such as the moon behind the neon sign or a missing star behind a building.
 - The New Year's fireworks no longer make a phone's screen flicker: they are drawn on one canvas.
 
 ### Added

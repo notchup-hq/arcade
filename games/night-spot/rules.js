@@ -79,61 +79,106 @@ export const windowAt = (b, j) => ({
   y: GROUND - b.h + 8 + Math.floor(j / b.cols) * 14,
 });
 
-// Each kind of change edits tonight's city and answers where it is, or null when it cannot.
+// What can hide what, by the order scene.js paints in: a higher layer covers a lower one.
+const LAYER = { star: 0, moon: 1, window: 2, antenna: 3, tank: 4, sign: 5, lamp: 6, person: 7, car: 8 };
+const BUILDING = LAYER.window; // a building's body is painted with its windows
+
+// The rectangle each thing fills, as [left, top, right, bottom].
+const box = {
+  star: (t) => [t.x - 1, t.y - 1, t.x + 1, t.y + 1],
+  moon: (m) => [m.x - 12, m.y - 12, m.x + 12, m.y + 12],
+  body: (b) => [b.x, GROUND - b.h, b.x + b.w, GROUND],
+  window: (p) => [p.x, p.y, p.x + 6, p.y + 8],
+  antenna: (b) => [b.x + b.w / 2 - 2, GROUND - b.h - 21, b.x + b.w / 2 + 2, GROUND - b.h],
+  tank: (b) => [b.x + 6, GROUND - b.h - 14, b.x + 18, GROUND - b.h],
+  sign: (b) => [b.x + 2, GROUND - b.h - 22, b.x + b.w - 2, GROUND - b.h - 6],
+  lamp: (l) => [l.x - 3, GROUND - 28, l.x + 3, GROUND],
+  person: (f) => [f.x - 5, f.y - 18, f.x + 5, f.y],
+  car: (c) => [c.x, GROUND, c.x + 30, GROUND + 18],
+};
+
+/** Everything in the city that can cover something, with its layer. Of two people, the later is on top. */
+function covers(s) {
+  const all = [];
+  const add = (layer, at) => all.push({ layer, at });
+  for (const b of s.blds) {
+    add(BUILDING, box.body(b));
+    if (b.ant) add(LAYER.antenna, box.antenna(b));
+    if (b.tank) add(LAYER.tank, box.tank(b));
+    if (b.sign) add(LAYER.sign, box.sign(b));
+  }
+  add(LAYER.moon, box.moon(s.moon));
+  for (const l of s.lamps) add(LAYER.lamp, box.lamp(l));
+  s.folk.forEach((f, i) => { if (f.show) add(LAYER.person + i / 10, box.person(f)); });
+  add(LAYER.car, box.car(s.car));
+  return all;
+}
+
+const overlap = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+
+/** True when nothing painted over a change's `seen` rectangles hides any of them, in any of `cities`. */
+const inSight = ({ layer, seen }, cities) => cities.every((s) => covers(s).every((c) => c.layer <= layer || seen.every((r) => !overlap(r, c.at))));
+
+// Each kind of change edits tonight's city and answers where it is, or null when it cannot. `seen` is
+// what must stay uncovered for the change to show, and `layer` where it is painted if not its kind's.
 const DO = {
   window(s, rand) {
     const b = pick(s.blds, rand);
     const j = Math.floor(rand() * b.lit.length);
     b.lit[j] = !b.lit[j];
     const p = windowAt(b, j);
-    return { x: p.x + 3, y: p.y + 4 };
+    return { x: p.x + 3, y: p.y + 4, seen: [box.window(p)] };
   },
   antenna(s, rand) {
     const b = pick(s.blds.filter((o) => o.ant), rand);
     if (!b) return null;
     b.ant = false;
-    return { x: b.x + b.w / 2, y: GROUND - b.h - 10 };
+    return { x: b.x + b.w / 2, y: GROUND - b.h - 10, seen: [box.antenna(b)] };
   },
   tank(s, rand) {
     const b = pick(s.blds.filter((o) => o.tank), rand);
     if (!b) return null;
     b.tank = false;
-    return { x: b.x + 12, y: GROUND - b.h - 8 };
+    return { x: b.x + 12, y: GROUND - b.h - 8, seen: [box.tank(b)] };
   },
   star(s, rand) {
     const t = pick(s.stars.filter((o) => o.on), rand);
     if (!t) return null;
     t.on = false;
-    return { x: t.x, y: t.y };
+    return { x: t.x, y: t.y, seen: [box.star(t)] };
   },
   moon(s) {
     s.moon.crater = false;
-    return { x: s.moon.x, y: s.moon.y, r: 17 }; // the ring must clear the moon's edge, or gold on cream hides
+    // The ring must clear the moon's edge, or gold on cream hides. The whole moon stays in sight.
+    return { x: s.moon.x, y: s.moon.y, r: 17, seen: [box.moon(s.moon)] };
   },
   car(s) {
     s.car.c = s.car.c === 'magenta' ? 'green' : 'magenta';
-    return { x: s.car.x + 15, y: GROUND + 8, r: 19 };
+    return { x: s.car.x + 15, y: GROUND + 8, r: 19, seen: [box.car(s.car)] };
   },
   sign(s) {
     const b = s.blds.find((o) => o.sign);
     b.sign = 'cyan';
-    return { x: b.x + b.w / 2, y: GROUND - b.h - 14, r: Math.max(RING_R + 1, b.w / 2) };
+    return { x: b.x + b.w / 2, y: GROUND - b.h - 14, r: Math.max(RING_R + 1, b.w / 2), seen: [box.sign(b)] };
   },
   lamp(s, rand) {
     const l = pick(s.lamps.filter((o) => o.on), rand);
     if (!l) return null;
     l.on = false;
-    return { x: l.x, y: GROUND - 25 };
+    return { x: l.x, y: GROUND - 25, seen: [box.lamp(l)] };
   },
   // A person gets a new pose, steps 7 units aside, or is gone.
   person(s, rand) {
-    const f = pick(s.folk.filter((o) => o.show), rand);
+    const i = s.folk.indexOf(pick(s.folk.filter((o) => o.show), rand));
+    const f = s.folk[i];
     if (!f) return null;
+    const seen = [box.person(f)];
     const k = rand();
     if (k < 0.4) f.pose = (f.pose + 1 + Math.floor(rand() * 2)) % 3;
     else if (k < 0.8) f.x += rand() < 0.5 ? -7 : 7;
     else f.show = false;
-    return { x: f.x, y: f.y - 8 };
+    if (f.show) seen.push(box.person(f));
+    return { x: f.x, y: f.y - 8, seen, layer: LAYER.person + i / 10 };
   },
 };
 
@@ -151,6 +196,7 @@ export function changes(model, rand, level) {
   const pool = subtle ? POOL : POOL.filter((k) => !SUBTLE.includes(k));
   const tonight = structuredClone(model);
   const spots = [];
+  const made = []; // each change's `seen` and layer, to keep the earlier ones in sight too
   for (let tries = 0; spots.length < n && tries < 400; tries++) {
     const kind = pick(pool, rand);
     if (spots.filter((p) => p.kind === kind).length >= (MOST[kind] ?? 1)) continue;
@@ -158,10 +204,23 @@ export function changes(model, rand, level) {
     const at = DO[kind](trial, rand);
     const inside = at && at.x >= 10 && at.x <= W - 10 && at.y >= 10 && at.y <= H - 10; // a change off the edge could not be tapped
     if (!inside || spots.some((p) => Math.hypot(p.x - at.x, p.y - at.y) < MIN_GAP)) continue;
+    const { seen, layer = LAYER[kind], ...place } = at;
+    const next = [...made, { seen, layer }];
+    if (!next.every((c) => inSight(c, [model, trial]))) continue; // behind something: not fair to ask
+    made.push(next.at(-1));
     Object.assign(tonight, trial);
-    spots.push({ r: RING_R, ...at, kind });
+    spots.push({ r: RING_R, ...place, kind });
   }
   return { tonight, spots };
+}
+
+/** A city and its night. Now and then a city has too few changes in plain sight: then another is drawn. */
+function deal(rand, level) {
+  for (;;) {
+    const last = city(rand);
+    const night = changes(last, rand, level);
+    if (night.spots.length === LEVELS[level].n) return { last, ...night };
+  }
 }
 
 /** The Helsinki date of `ms` as a number (20261215), so every player gets the same daily run. */
@@ -178,8 +237,7 @@ export function newRun(level, seed) {
 export function nextCity(run) {
   run.city += 1;
   const rand = seeded(run.level === 'daily' ? run.seed * 1000 + run.city : run.seed + run.city * 0x9e3779b1);
-  run.last = city(rand);
-  ({ tonight: run.tonight, spots: run.spots } = changes(run.last, rand, run.level));
+  Object.assign(run, deal(rand, run.level));
   run.left = limitMs(run.level, run.city);
   run.found = 0;
   run.status = 'ready';
